@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appCoordinates, CATALOG_PUBKEY, certificateHash, rankedZapApps, referencePubkey } from '../../modules/apps/coordinates.ts';
+import { appCoordinates, certificateHash, rankedZapApps, referencePubkey } from '../../modules/apps/coordinates.ts';
 
 const owner = 'a'.repeat(64);
 const delegate = 'b'.repeat(64);
 const signer = 'd'.repeat(64);
-const catalog = CATALOG_PUBKEY;
+const catalog = '1'.repeat(64);
 
 test('at most the catalog key, the latest signer, and the delegate or owner', () => {
-  assert.deepEqual(appCoordinates('com.example.app', [signer, delegate, signer, catalog]), [
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', [signer, delegate, signer, catalog]), [
     `32267:${catalog}:com.example.app`,
     `32267:${signer}:com.example.app`,
     `32267:${delegate}:com.example.app`,
   ]);
-  assert.deepEqual(appCoordinates('com.example.app', [catalog, 'not-a-key']), [
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', [catalog, 'not-a-key']), [
     `32267:${catalog}:com.example.app`,
   ]);
 });

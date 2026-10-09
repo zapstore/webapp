@@ -2,10 +2,11 @@
 
 import { cache } from '@webjsdev/server';
 import { relay } from '#db/connection.server.ts';
+import { catalogPubkey } from '#modules/apps/catalog.server.ts';
 import { iconUrl, onBunny } from '#modules/apps/cdn.server.ts';
 import { renderMarkdown } from '#modules/apps/markdown.ts';
 import { plainLead } from '#modules/apps/parse.ts';
-import { appCoordinates, CATALOG_PUBKEY, certificateHash, referencePubkey, type ProofCandidate } from '#modules/apps/coordinates.ts';
+import { appCoordinates, certificateHash, referencePubkey, type ProofCandidate } from '#modules/apps/coordinates.ts';
 import { findApp } from '#modules/apps/queries/find-app.server.ts';
 import { httpsOnly, readTags, tagValue, tagValues } from '#modules/apps/tags.ts';
 import type { AppComment, AppPage, Publisher, ReleaseNote, SearchHit } from '#modules/apps/types.ts';
@@ -71,15 +72,16 @@ export const appPage = cache(buildAppPage, { key: 'app-page', ttl: 600 });
 async function buildAppPage(ident: string): Promise<AppPage | null> {
   const app = await findApp(ident);
   if (!app) return null;
+  const catalog = catalogPubkey();
   const db = relay();
 
   const pubkey = text(db.prepare(LISTING_PUBKEY).get(ident), 'pubkey');
-  const on = appCoordinates(ident, [pubkey, proofPubkey(db, ident)]);
+  const on = appCoordinates(catalog, ident, [pubkey, proofPubkey(db, ident, catalog)]);
   const comments = thread(matching(db, commentSql(on.length), on).map(comment).filter((c) => c !== null));
 
   return {
     ...app,
-    publisher: publisher(pubkey, ident),
+    publisher: publisher(catalog, pubkey, ident),
     certificates: count(db.prepare(CERTIFICATES).get(ident)),
     releases: latestPerVersion(db.prepare(RELEASES).all(ident).map(releaseNote).filter((r) => r !== null)).slice(0, 5),
     zaps: counted(db, 9735, 'a', on),
@@ -111,9 +113,9 @@ function counted(db: ReturnType<typeof relay>, kind: number, key: string, coordi
   ).get(key, kind, ...coordinates));
 }
 
-function proofPubkey(db: ReturnType<typeof relay>, ident: string): string {
+function proofPubkey(db: ReturnType<typeof relay>, ident: string, catalog: string): string {
   const pinned = count(db.prepare(CERT_TABLE).get()) ? text(db.prepare(PINNED_CERT).get(ident), 'hash') : '';
-  const cert = pinned || certificateHash(CATALOG_PUBKEY, assetCertificates(db, ident));
+  const cert = pinned || certificateHash(catalog, assetCertificates(db, ident));
   if (!cert) return '';
   const proofs = db.prepare(PROOFS).all(cert).flatMap((row): ProofCandidate[] => {
     const tags = readTags(text(row, 'tags'));
@@ -134,8 +136,8 @@ function assetCertificates(db: ReturnType<typeof relay>, ident: string) {
   }));
 }
 
-function publisher(pubkey: string, ident: string): Publisher {
-  if (pubkey.toLowerCase() === CATALOG_PUBKEY) {
+function publisher(catalog: string, pubkey: string, ident: string): Publisher {
+  if (pubkey.toLowerCase() === catalog) {
     return ident.startsWith('dev.zapstore.')
       ? { name: 'Zapstore', about: 'Published and signed by the Zapstore developers.', indexed: false }
       : { name: 'Zapstore indexer', about: 'Tracked from the developer’s own release source. The developer hasn’t claimed this listing yet.', indexed: true };

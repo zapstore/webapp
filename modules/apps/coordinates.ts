@@ -1,8 +1,5 @@
 import { tagValue } from '#modules/apps/tags.ts';
 
-/** Catalog key. It signs the indexer slot. */
-export const CATALOG_PUBKEY = '78ce6faa72264387284e647ba6938995735ec8c7d5c5a65737e55130f026307d';
-
 const PUBKEY = /^[0-9a-f]{64}$/;
 
 export interface ProofCandidate {
@@ -24,7 +21,7 @@ export interface AssetCertificate {
  * signer, and the delegate or else the C1 owner. Repeats are dropped.
  * See product/specs/catalog.md, Comments, zaps, and reports.
  */
-export function appCoordinates(ident: string, pubkeys: string[]): string[] {
+export function appCoordinates(catalogPubkey: string, ident: string, pubkeys: string[]): string[] {
   const seen = new Set<string>();
   const coordinates: string[] = [];
   const add = (pubkey: string) => {
@@ -33,7 +30,7 @@ export function appCoordinates(ident: string, pubkeys: string[]): string[] {
     seen.add(key);
     coordinates.push(`32267:${key}:${ident}`);
   };
-  add(CATALOG_PUBKEY);
+  add(catalogPubkey);
   for (const pubkey of pubkeys) add(pubkey);
   return coordinates;
 }
