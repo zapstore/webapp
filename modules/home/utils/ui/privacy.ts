@@ -55,7 +55,7 @@ function ledger() {
         </ul>
         <p class="mt-4 border-t border-line pt-3.5 text-[13px] text-text-3">Both go through Tor unless you turn it off.</p>
       </div>
-      <p class="mt-auto pt-6 text-[13px] leading-[1.5] text-text-3">Searching on this website runs on our servers, and queries aren’t logged. The Android app searches offline.</p>
+      <p class="mt-auto pt-6 text-[13px] leading-[1.5] text-text-3">Searching on this website runs on our servers, and queries aren’t logged. Page views are counted through this site, without your IP address. The Android app searches offline.</p>
     </figure>
   `;
 }

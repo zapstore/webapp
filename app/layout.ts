@@ -7,6 +7,7 @@ import {
 } from '#lib/links.ts';
 import { icon, iconSprite } from '#lib/utils/icons.ts';
 import { CONTAINER, brandMark, buttonClass } from '#lib/utils/ui.ts';
+import { analyticsEnabled } from '#modules/analytics/host.ts';
 import { landingData } from '#modules/home/queries/landing.server.ts';
 import type { LandingApp } from '#modules/home/types.ts';
 import { getZapstoreButton, getZapstorePopover } from '#modules/home/utils/ui/get-zapstore.ts';
@@ -16,7 +17,7 @@ export const metadata = { icons: '/public/favicon.svg' };
 const NAV_LINK = 'items-center gap-[7px] rounded-sm px-2.5 py-[7px] text-[15px] font-medium whitespace-nowrap text-text-2 transition-colors duration-140 hover:bg-surface-1 hover:text-text';
 const FOOTER_LINK = 'w-fit transition-colors duration-140 hover:text-text';
 
-export default async function RootLayout({ children }: LayoutProps) {
+export default async function RootLayout({ children, url }: LayoutProps) {
   const { zapped, recent, zapstore } = await landingData();
   return html`
     <meta name="color-scheme" content="dark">
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: LayoutProps) {
       ${footer(zapped, recent)}
     </div>
     ${getZapstorePopover(zapstore)}
+    ${analyticsEnabled(url) ? html`<script async src="/sa/script"></script>` : ''}
   `;
 }
 

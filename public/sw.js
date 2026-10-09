@@ -34,8 +34,9 @@
  * name is derived from that `?v=` below.
  *
  * NEVER cached: non-GET requests, cross-origin requests, the action RPC
- * endpoint (/__webjs/action/), the dev live-reload SSE (/__webjs/events) and
- * dev reload client (/__webjs/reload.js).
+ * endpoint (/__webjs/action/), the dev live-reload SSE (/__webjs/events),
+ * the dev reload client (/__webjs/reload.js), and /sa/ (a cached gif would
+ * drop page views).
  */
 
 const BUILD = new URL(self.location.href).searchParams.get('v') || 'dev';
@@ -64,6 +65,7 @@ self.addEventListener('activate', (event) => {
 function isCacheableAsset(pathname) {
   if (pathname.startsWith('/__webjs/action/')) return false; // RPC, never cache
   if (pathname === '/__webjs/events' || pathname === '/__webjs/reload.js') return false; // dev
+  if (pathname === '/sa' || pathname.startsWith('/sa/')) return false; // analytics beacons
   if (pathname.startsWith('/__webjs/core/') || pathname.startsWith('/__webjs/vendor/')) return true;
   return /\.(?:js|mjs|ts|css|woff2?|png|jpe?g|svg|webp|gif|ico|json|map)$/.test(pathname);
 }

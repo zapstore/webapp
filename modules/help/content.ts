@@ -107,6 +107,7 @@ export const GUIDE: GuideSection[] = [
       { title: 'What stays on your phone', body: 'Your list of installed apps, your search terms in the Android app, and the version comparisons that find updates. None of these are uploaded.' },
       { title: 'What leaves your phone', body: 'Requests for the public catalog, and app downloads from the catalog or from the developer’s own release source.' },
       { title: 'Searching on the website', body: 'Search on this site runs on our servers, because a web page can’t hold the whole catalog. Queries aren’t logged. The Android app searches offline.' },
+      { title: 'Page views on this website', body: 'The site counts page views with Simple Analytics, through our own server, so your IP address is not sent to them. A page view records the path, the referrer, the browser, the language, the time zone, and the screen size. Search queries are not included.' },
       { title: 'Tracking libraries', body: 'Each app is checked for analytics, advertising and tracking libraries, so you can see what an app might send before you install it.' },
     ],
   },

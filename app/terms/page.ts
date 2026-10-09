@@ -60,6 +60,7 @@ export default function Terms() {
 
           <h2 id="data">What we keep</h2>
           <p>The catalog relay keeps aggregate counts only: catalog fetches per day, downloads per file per day, and traffic totals. It stores no IP address, no device identifier, and no location. The Zapstore app reports nothing about what you install or search. Search on this website is not logged.</p>
+          <p>This website counts page views with Simple Analytics. The script and the counts go through this site, and your IP address is not sent to them. A page view records the path, the referrer, the browser, the language, the time zone, and the screen size. It is not tied to an account, and it sets no cookie. A search query is not part of that record.</p>
 
           <h2 id="governing-law">Governing law</h2>
           <p>These terms are governed by the law of Antarctica.</p>
