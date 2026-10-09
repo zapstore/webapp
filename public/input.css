@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+@source "../app/**/*.{ts,js}";
+@source "../components/**/*.{ts,js}";
+@source "../modules/**/*.{ts,js}";
+@source "../lib/**/*.{ts,js}";
+
+/* Instrument Sans (SIL OFL 1.1), variable 400–700, latin subset. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/instrument-sans-var.woff2") format("woff2");
+}
+
+/* Design System v3 ("Open Shelf"). Values mirror design/system/tokens.json. */
+@theme {
+  --breakpoint-md: 45.0625rem;
+  --breakpoint-lg: 67.5625rem;
+
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-canvas: #0b0b0c;
+  --color-surface-1: #141415;
+  --color-surface-2: #1b1b1d;
+  --color-surface-3: #232325;
+  --color-surface-4: #2c2c2f;
+  --color-line: rgb(255 255 255 / 7%);
+  --color-line-strong: rgb(255 255 255 / 13%);
+  --color-highlight: rgb(255 255 255 / 3%);
+  --color-text: #f2f2f3;
+  --color-text-2: #a6a6ab;
+  --color-text-3: #8e8e94;
+  --color-action: #3065a6;
+  --color-action-hover: #3671ba;
+  --color-action-pressed: #275286;
+  --color-action-text: #73aaed;
+  --color-action-tint: rgb(48 101 166 / 16%);
+  --color-verified: #30a66f;
+  --color-verified-tint: rgb(48 166 111 / 12%);
+  --color-warning: #f2b95b;
+  --color-danger: #f0706e;
+  --color-brand: #173a61;
+  --color-ink-2: #5c5c62;
+  --color-night: #111113;
+  --color-night-2: #18181b;
+  --color-sky: #4b8ad6;
+
+  --radius-bar: 2px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-control: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+
+  --text-display: clamp(2.75rem, 1.6rem + 3.6vw, 4.5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.04em;
+  --text-headline: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+  --text-headline--line-height: 1.08;
+  --text-headline--letter-spacing: -0.035em;
+
+  --shadow-float: 0 18px 48px rgb(0 0 0 / 50%), 0 2px 8px rgb(0 0 0 / 30%);
+  --shadow-sheet: 0 -24px 64px rgb(0 0 0 / 55%), 0 -1px 0 rgb(255 255 255 / 6%);
+  --shadow-device: 0 40px 90px rgb(0 0 0 / 55%), 0 8px 24px rgb(0 0 0 / 35%);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-marquee: marquee 56s linear infinite;
+  --animate-fill: fill 6s linear;
+  --animate-drift: drift 26s ease-in-out infinite alternate;
+  --animate-drift-slow: drift 38s ease-in-out -12s infinite alternate-reverse;
+  --animate-twinkle: twinkle 7s ease-in-out infinite alternate;
+  @keyframes drift {
+    from { transform: translate(-50%, 0) scale(1); }
+    50% { transform: translate(-42%, -6%) scale(1.12); }
+    to { transform: translate(-58%, 4%) scale(0.94); }
+  }
+  @keyframes twinkle {
+    from { opacity: 0.35; }
+    to { opacity: 0.9; }
+  }
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes fill {
+    from { transform: scaleY(0); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px;
+    scrollbar-color: var(--color-surface-4) var(--color-canvas);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    caret-color: var(--color-action-text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection {
+    background: var(--color-action);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-action-text);
+    outline-offset: 2px;
+  }
+  input[type="search"]::-webkit-search-cancel-button { display: none; }
+  summary::-webkit-details-marker { display: none; }
+
+  .about :where(p, ul, ol, pre, blockquote) {
+    margin: 1rem 0 0;
+  }
+  .about blockquote {
+    border-left: 2px solid var(--color-line-strong);
+    padding-left: 1rem;
+  }
+  .about :where(h1, h2, h3, h4) {
+    margin: 1.75rem 0 0;
+    color: var(--color-text);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .about h1 { font-size: 1.375rem; }
+  .about h2 { font-size: 1.25rem; }
+  .about h3, .about h4 { font-size: 1.125rem; }
+  .about a {
+    color: var(--color-action-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .about strong { color: var(--color-text); font-weight: 600; }
+  .about ul, .about ol { padding-left: 1.25rem; }
+  .about ul { list-style: disc; }
+  .about ol { list-style: decimal; }
+  .about li { margin-top: 0.35rem; }
+  .about code, .about pre {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  }
+  .about code {
+    font-size: 0.9em;
+    background: var(--color-surface-2);
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-xs);
+  }
+  .about pre {
+    overflow-x: auto;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-1);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+  .about pre code { background: none; padding: 0; }
+  .about table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin-top: 1rem;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .about th, .about td {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.55rem 1.25rem 0.55rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .about th { color: var(--color-text); font-weight: 600; }
+  .about img { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+}
+
+/* Sparse starfield for night bands; two offsets so the pattern never reads as a grid. */
+@utility bg-stars {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 70%), transparent),
+    radial-gradient(1px 1px at 27% 64%, rgb(255 255 255 / 45%), transparent),
+    radial-gradient(1.5px 1.5px at 41% 32%, rgb(255 255 255 / 60%), transparent),
+    radial-gradient(1px 1px at 58% 12%, rgb(255 255 255 / 50%), transparent),
+    radial-gradient(1px 1px at 69% 48%, rgb(255 255 255 / 40%), transparent),
+    radial-gradient(1.5px 1.5px at 83% 24%, rgb(255 255 255 / 65%), transparent),
+    radial-gradient(1px 1px at 92% 70%, rgb(255 255 255 / 45%), transparent),
+    radial-gradient(1px 1px at 6% 82%, rgb(255 255 255 / 40%), transparent);
+  background-size: 560px 420px;
+}
+
+/*
+ * Soft glows. Faint dark gradients band visibly on 8-bit displays, so the falloff is eased
+ * across several stops and every glow sits under `bg-grain`, which dithers the remaining steps.
+ * Set strength with `[--glow:0.2]`.
+ */
+@utility glow-cobalt {
+  background-image: radial-gradient(closest-side,
+    rgb(48 101 166 / calc(var(--glow, 0.2) * 1)),
+    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.8)) 20%,
+    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.52)) 40%,
+    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.26)) 60%,
+    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.08)) 80%,
+    rgb(48 101 166 / 0));
+}
+@utility glow-green {
+  background-image: radial-gradient(closest-side,
+    rgb(48 166 111 / calc(var(--glow, 0.1) * 1)),
+    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.8)) 20%,
+    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.52)) 40%,
+    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.26)) 60%,
+    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.08)) 80%,
+    rgb(48 166 111 / 0));
+}
+@utility bg-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Stacked lines that crossfade. The cell sizes to the longest line. */
+.phrase-cycle {
+  display: inline-grid;
+  vertical-align: baseline;
+}
+.phrase-cycle > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: phrase 12.8s ease-in-out infinite;
+}
+.phrase-cycle > span:nth-child(2) { animation-delay: -9.6s; }
+.phrase-cycle > span:nth-child(3) { animation-delay: -6.4s; }
+.phrase-cycle > span:nth-child(4) { animation-delay: -3.2s; }
+@keyframes phrase {
+  0%, 20% { opacity: 1; }
+  28%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phrase-cycle > span {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .phrase-cycle > span:first-child { opacity: 1 !important; }
+}

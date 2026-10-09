@@ -1,0 +1,119 @@
+{
+  "name": "webapp",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "imports": {
+    "#*": "./*"
+  },
+  "scripts": {
+    "css:build": "bun --bun tailwindcss -i ./public/input.css -o ./public/tailwind.css --minify",
+    "dev": "bun --bun webjs dev",
+    "start": "bun --bun webjs start",
+    "test": "webjs test",
+    "test:server": "webjs test --server",
+    "test:browser": "webjs test --browser",
+    "check": "webjs check",
+    "typecheck": "webjs typecheck",
+    "doctor": "webjs doctor",
+    "ci": "webjs ci"
+  },
+  "dependencies": {
+    "@webjsdev/cli": "latest",
+    "@webjsdev/core": "latest",
+    "@webjsdev/server": "latest",
+    "marked": "^18.0.14",
+    "onnxruntime-node": "1.23.2"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "@types/node": "^24.0.0",
+    "@web/test-runner": "^0.20.0",
+    "@web/test-runner-playwright": "^0.11.0",
+    "playwright": "^1.59.0",
+    "@tailwindcss/cli": "^4.1.0",
+    "@webjsdev/intellisense": "latest"
+  },
+  "overrides": {
+    "puppeteer-core": "^25.7.0"
+  },
+  "webjs": {
+    "dev": {
+      "before": [
+        "bun --bun tailwindcss -i ./public/input.css -o ./public/tailwind.css --minify"
+      ],
+      "regenerate": [
+        {
+          "output": "public/tailwind.css",
+          "command": "bun --bun tailwindcss -i ./public/input.css -o ./public/tailwind.css --minify",
+          "inputs": [
+            "app",
+            "components",
+            "modules",
+            "lib",
+            "public/input.css"
+          ]
+        }
+      ]
+    },
+    "start": {
+      "before": [
+        "bun --bun tailwindcss -i ./public/input.css -o ./public/tailwind.css --minify"
+      ]
+    },
+    "doctor": {
+      "gate": {
+        "UNMARKED_ASSET_LINKS": "error"
+      }
+    },
+    "ci": {
+      "steps": [
+        {
+          "title": "Checks",
+          "parallel": 2,
+          "steps": [
+            {
+              "title": "Conventions",
+              "run": "webjs check"
+            },
+            {
+              "title": "Health",
+              "run": "webjs doctor"
+            },
+            {
+              "title": "Types",
+              "run": "webjs typecheck"
+            },
+            {
+              "title": "Security: dependency audit",
+              "run": "bun audit --audit-level=high"
+            },
+            {
+              "title": "Tests",
+              "steps": [
+                {
+                  "title": "Tests: server",
+                  "run": "webjs test --server"
+                },
+                {
+                  "title": "Tests: browser",
+                  "run": "webjs test --browser"
+                },
+                {
+                  "title": "Tests: e2e",
+                  "run": "webjs test --server",
+                  "env": {
+                    "WEBJS_E2E": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "trustedDependencies": [
+    "onnxruntime-node"
+  ]
+}
