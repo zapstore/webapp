@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appCoordinates, certificateHash, rankedZapApps, referencePubkey } from '../../modules/apps/coordinates.ts';
+import { appCoordinates, certificateHash, referencePubkey } from '../../modules/apps/coordinates.ts';
 
 const owner = 'a'.repeat(64);
 const delegate = 'b'.repeat(64);
@@ -36,14 +36,4 @@ test('the indexer certificate wins, otherwise the earliest asset', () => {
   const later = { id: 'c', pubkey: signer, cert: '3'.repeat(64), date: 30 };
   assert.equal(certificateHash(catalog, [later, indexer, earlier]), '1'.repeat(64));
   assert.equal(certificateHash(catalog, [later, earlier]), '2'.repeat(64));
-});
-
-test('zap ranks merge both coordinates for one app', () => {
-  const catalogAddress = `32267:${catalog}:com.example.app`;
-  const signerAddress = `32267:${signer}:com.example.app`;
-  assert.deepEqual(rankedZapApps([
-    { address: signerAddress, n: 4 },
-    { address: `32267:${catalog}:com.other.app`, n: 9 },
-    { address: catalogAddress, n: 6 },
-  ]), ['com.example.app', 'com.other.app']);
 });

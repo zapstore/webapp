@@ -20,8 +20,8 @@ const ARTICLES: Record<string, { title: string; description: string; lead: strin
   },
   trust: {
     title: 'Trust model',
-    description: 'How Zapstore uses APK signing certificates, what each verdict means, and what is checked before an install.',
-    lead: 'The signing certificate is the reputation. Zapstore shows its history and checks the file before it installs.',
+    description: 'How Zapstore uses the APK signing certificate, and what is checked before an install.',
+    lead: 'The signing certificate is what Android trusts for an update. The app page shows the certificate on the current release.',
     file: 'trust.md',
   },
   nips: {

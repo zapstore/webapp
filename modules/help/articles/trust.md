@@ -2,12 +2,7 @@ Android decides whether an update may replace an installed app by comparing sign
 
 ## What you see before installing
 
-- **Same certificate.** Every release on record was signed with the same certificate.
-- **First release.** One release is on record, so there is no earlier certificate to compare.
-- **Certificate changed.** Releases were signed with more than one certificate. Android will not install the new certificate as an update over the old one. Treat a change as a reason to check with the developer.
-- **No certificate on record.** The signer could not be read from the files yet.
-
-A certificate's history applies to every app that certificate signs. The evidence behind a verdict is on the app page: the release count, the certificate, and who published the listing.
+The app page shows the signing certificate on the current release. Android will not install an update signed with a different certificate over the app already on the phone.
 
 ## What is checked at install
 

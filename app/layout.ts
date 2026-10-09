@@ -18,7 +18,7 @@ const NAV_LINK = 'items-center gap-[7px] rounded-sm px-2.5 py-[7px] text-[15px] 
 const FOOTER_LINK = 'w-fit transition-colors duration-140 hover:text-text';
 
 export default async function RootLayout({ children, url }: LayoutProps) {
-  const { zapped, recent, zapstore } = await landingData();
+  const { zapped, zapstore } = await landingData();
   return html`
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0b0b0c">
@@ -58,14 +58,15 @@ export default async function RootLayout({ children, url }: LayoutProps) {
       <div class="flex flex-1 flex-col">
         ${children}
       </div>
-      ${footer(zapped, recent)}
+      ${footer(zapped)}
     </div>
     ${getZapstorePopover(zapstore)}
     ${analyticsEnabled(url) ? html`<script async src="/sa/script"></script>` : ''}
   `;
 }
 
-function footer(zapped: LandingApp[], recent: LandingApp[]) {
+function footer(zapped: LandingApp[]) {
+  const zappedColumn = appColumn('Most zapped', zapped);
   return html`
     <footer class="bg-night pt-16 pb-7 text-[15px] text-text-2">
       <div class="${CONTAINER} grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[120px_repeat(4,minmax(0,1fr))]">
@@ -82,21 +83,16 @@ function footer(zapped: LandingApp[], recent: LandingApp[]) {
         <div class="col-span-2 md:col-span-3 lg:col-span-1">
           <p class="text-text">Follow development in the open.</p>
           <a href=${GITHUB_URL} class=${buttonClass('tonal', 'md', 'mt-3')}>${icon('github', 'size-[18px]')}zapstore/zapstore</a>
+          <small class="mt-4 block text-[13px] text-text-3">© 2026 Zapstore. Open source.</small>
         </div>
       </div>
 
-      <div class="${CONTAINER} mt-12 grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[120px_repeat(4,minmax(0,1fr))]">
-        <span class="hidden lg:block"></span>
-        ${appColumn('Most zapped', zapped)}
-        ${appColumn('Recently updated', recent)}
-      </div>
-
-      <div class="${CONTAINER} mt-14 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line pt-5 text-[13px]">
-        <span class="inline-flex items-center gap-1.5 font-semibold text-text"><img src="/public/mark.svg" alt="" width="8" height="14">Zapstore</span>
-        <a href="/docs" class=${FOOTER_LINK}>Need help?</a>
-        <a href=${TERMS_URL} class=${FOOTER_LINK}>Terms of Service</a>
-        <small class="basis-full text-[13px] text-text-3">© 2026 Zapstore. Open source.</small>
-      </div>
+      ${zappedColumn ? html`
+        <div class="${CONTAINER} mt-12 grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[120px_repeat(4,minmax(0,1fr))]">
+          <span class="hidden lg:block"></span>
+          ${zappedColumn}
+        </div>
+      ` : ''}
     </footer>
   `;
 }

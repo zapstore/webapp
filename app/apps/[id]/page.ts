@@ -70,25 +70,14 @@ function header(app: AppPage) {
 }
 
 function verdict(app: AppPage) {
-  const v = certificateVerdict(app);
   return html`
-    <aside class="grid min-w-[220px] gap-3 rounded-xl border border-line bg-surface-1 p-5" aria-label="Trust summary">
-      <span class="inline-flex items-center gap-2 text-[15px] font-semibold ${v.tone}">${icon(v.icon, 'size-[18px]', 2.2)}${v.title}</span>
-      <span class="text-sm text-text-2 tabular-nums">${v.detail}</span>
-      <div class="flex gap-5 border-t border-line pt-3 text-sm text-text-2 tabular-nums">
+    <aside class="grid min-w-[220px] gap-3 rounded-xl border border-line bg-surface-1 p-5" aria-label="Comments and zaps">
+      <div class="flex gap-5 text-sm text-text-2 tabular-nums">
         <a href="#comments" class="transition-colors duration-140 hover:text-text"><b class="font-semibold text-text">${app.commentCount}</b> ${app.commentCount === 1 ? 'comment' : 'comments'}</a>
         <span><b class="font-semibold text-text">${app.zaps}</b> ${app.zaps === 1 ? 'zap' : 'zaps'}</span>
       </div>
     </aside>
   `;
-}
-
-function certificateVerdict(app: AppPage): { icon: IconName; title: string; detail: string; tone: string } {
-  const releases = app.release?.count ?? 0;
-  if (app.certificates > 1) return { icon: 'shield', title: 'Certificate changed', detail: `${app.certificates} signing certificates across ${releases} releases`, tone: 'text-danger' };
-  if (app.certificates === 1 && releases > 1) return { icon: 'check', title: 'Same certificate', detail: `Every one of ${releases} releases`, tone: 'text-verified' };
-  if (app.certificates === 1) return { icon: 'check', title: 'First release', detail: 'One certificate on record so far', tone: 'text-text' };
-  return { icon: 'shield', title: 'No certificate on record', detail: 'The signer couldn’t be read yet', tone: 'text-text-2' };
 }
 
 function screenshots(app: AppPage) {
@@ -178,13 +167,14 @@ function linkRow(label: string, url: string) {
 }
 
 function trust(app: AppPage) {
-  const v = certificateVerdict(app);
   const cert = app.release?.certificate;
   const rows: { icon: IconName; title: string; tone?: string; body: unknown }[] = [
     {
-      icon: v.icon, title: v.title, tone: v.tone,
-      body: html`Android only lets an update replace an app when both are signed with the same certificate. ${v.detail}.
-        ${cert ? html`<span class="mt-2 block text-sm text-text-3 tabular-nums" title=${cert}>Certificate ${cert.slice(0, 16)}…${cert.slice(-8)}</span>` : ''}`,
+      icon: 'shield', title: 'Signing certificate',
+      body: html`Android only lets an update replace an app when both are signed with the same certificate.
+        ${cert
+          ? html`<span class="mt-2 block text-sm text-text-3 tabular-nums" title=${cert}>Certificate ${cert.slice(0, 16)}…${cert.slice(-8)}</span>`
+          : html`<span class="mt-2 block">The signer couldn’t be read from this release.</span>`}`,
     },
     {
       icon: 'user', title: app.publisher.indexed ? 'Indexed, not yet claimed' : 'Signed by the developer',

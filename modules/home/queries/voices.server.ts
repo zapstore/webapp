@@ -1,5 +1,5 @@
-import { relay } from '#db/connection.server.ts';
 import { httpsOnly } from '#modules/apps/tags.ts';
+import { profileEvent } from '#modules/catalog/read.server.ts';
 
 /** Public notes previously shown on zapstore.dev. */
 const POSTS: { id: string; pubkey: string; content: string; createdAt: number }[] = [
@@ -62,12 +62,10 @@ export function voicePosts(): Voice[] {
 
 function loadProfiles(pubkeys: string[]): Map<string, { name: string; picture: string }> {
   const found = new Map<string, { name: string; picture: string }>();
-  if (!pubkeys.length) return found;
-  const sql = `SELECT pubkey, content FROM events WHERE kind = 0 AND pubkey IN (${pubkeys.map(() => '?').join(',')}) ORDER BY created_at DESC`;
-  for (const row of relay().prepare(sql).all(...pubkeys)) {
-    const pubkey = text(row, 'pubkey');
-    if (!pubkey || found.has(pubkey)) continue;
-    found.set(pubkey, readProfile(text(row, 'content')));
+  for (const pubkey of pubkeys) {
+    const event = profileEvent(pubkey);
+    if (!event || found.has(pubkey)) continue;
+    found.set(pubkey, readProfile(event.content));
   }
   return found;
 }
@@ -88,10 +86,4 @@ function readProfile(content: string): { name: string; picture: string } {
     name: field('display_name') || field('displayName') || field('name'),
     picture: httpsOnly(field('picture')),
   };
-}
-
-function text(row: unknown, key: string): string {
-  if (!row || typeof row !== 'object') return '';
-  const value = Reflect.get(row, key);
-  return typeof value === 'string' ? value : '';
 }

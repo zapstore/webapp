@@ -16,6 +16,25 @@ const ANDROID: Record<string, string> = {
   '36': '16',
 };
 
+export function releaseFromApp(app: {
+  version: string;
+  size: number;
+  minPlatform: string;
+  certificate: string;
+  assetUrl: string;
+}): ReleaseFacts | null {
+  if (!app.version && app.size <= 0 && !app.certificate && !app.assetUrl) return null;
+  const named = ANDROID[app.minPlatform];
+  return {
+    version: app.version,
+    count: 1,
+    sizeLabel: app.size > 0 ? formatBytes(app.size) : '',
+    minAndroid: app.minPlatform ? (named ? `Android ${named}` : `API ${app.minPlatform}`) : '',
+    certificate: app.certificate,
+    apkUrl: app.assetUrl.startsWith('https://') ? app.assetUrl : '',
+  };
+}
+
 export function releaseFacts(releaseJson: string, assetJson: string, count: number): ReleaseFacts | null {
   const release = readTags(releaseJson);
   const asset = readTags(assetJson);

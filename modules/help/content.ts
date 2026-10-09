@@ -116,9 +116,7 @@ export const GUIDE: GuideSection[] = [
     title: 'Trust and security',
     lead: 'Android trusts an app’s signing certificate for every update. Zapstore makes that certificate visible.',
     topics: [
-      { title: 'Same certificate', body: 'Every release on record was signed with the same certificate. This is what you want to see.' },
-      { title: 'First release', body: 'Only one release is on record so far, so there is no history to compare against yet.' },
-      { title: 'Certificate changed', body: 'Releases were signed with more than one certificate. Android won’t install a release with a new certificate as an update, and a change can mean the app was taken over. Check with the developer before installing.' },
+      { title: 'Signing certificate', body: 'Android only installs an update when it is signed with the same certificate as the app already on the phone. The app page shows the certificate on the current release.' },
       { title: 'Checked before it installs', body: 'Zapstore compares each downloaded file’s hash and signature with its listing and refuses anything that doesn’t match.' },
       { title: 'Indexed or signed by the developer', body: 'Listings come either from the developer’s own key or from the Zapstore indexer, which follows the app’s release source. Developers can claim indexed listings at any time.' },
     ],

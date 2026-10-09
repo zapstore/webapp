@@ -59,6 +59,9 @@ Thumbs.db
 # test artifacts
 coverage/
 
+# catalog filled by bundle import
+data/
+
 _old/
 
 SPEC.md

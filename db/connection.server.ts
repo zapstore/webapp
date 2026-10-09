@@ -1,36 +1,69 @@
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, resolve } from 'node:path';
 
-const fixturesDir = resolve('../tests/fixtures');
+import { SCHEMA } from '#db/schema.server.ts';
 
-let db: DatabaseSync | undefined;
+let cachedPath = '';
+let cached: DatabaseSync | undefined;
 
-export function relay(): DatabaseSync {
-  if (!db) db = new DatabaseSync(immutableUrl(databasePath()));
+/** Read-only catalog. A missing file is an empty database, not the relay dump. */
+export function catalog(): DatabaseSync {
+  const path = catalogPath();
+  const key = `${path}\0${catalogStamp(path)}`;
+  if (cached && cachedPath === key) return cached;
+  cached?.close();
+  cached = existsSync(path) ? openAt(path, true) : empty();
+  cachedPath = key;
+  return cached;
+}
+
+export function catalogPath(env: NodeJS.ProcessEnv = process.env): string {
+  const set = env.CATALOG_DB?.trim();
+  if (set) return resolve(set);
+  return resolve('data/catalog.db');
+}
+
+/** Opens the file for an import. Creates the parent directory and the schema. */
+export function openCatalog(path: string): DatabaseSync {
+  mkdirSync(dirname(path), { recursive: true });
+  const db = openAt(path, false);
+  migrate(db);
   return db;
 }
 
-// A relay dump is a WAL snapshot and ships without -wal/-shm files. Opening it
-// read-only defers failure to the first prepare ("unable to open database file").
-// immutable=1 reads the snapshot in place and leaves the fixture unchanged.
-function immutableUrl(path: string): string {
-  const url = pathToFileURL(path);
-  url.searchParams.set('immutable', '1');
-  return url.href;
+export function catalogStamp(path = catalogPath()): string {
+  if (!existsSync(path)) return '';
+  const stat = statSync(path);
+  return `${path}\0${stat.mtimeMs}\0${stat.size}`;
 }
 
-function databasePath(): string {
-  const url = process.env.DATABASE_URL;
-  if (url) {
-    const path = url.startsWith('file:') ? url.slice('file:'.length).replace(/^\/\//, '') : url;
-    return resolve(path);
+function openAt(path: string, readOnly: boolean): DatabaseSync {
+  const db = new DatabaseSync(path, { readOnly });
+  db.exec('PRAGMA foreign_keys = ON');
+  db.exec('PRAGMA busy_timeout = 5000');
+  if (!readOnly) migrate(db);
+  return db;
+}
+
+function empty(): DatabaseSync {
+  const db = new DatabaseSync(':memory:');
+  migrate(db);
+  return db;
+}
+
+function migrate(db: DatabaseSync): void {
+  const version = db.prepare('PRAGMA user_version').get();
+  const current = version && typeof version === 'object' ? Number(Reflect.get(version, 'user_version')) : 0;
+  if (current === 2) return;
+  if (current !== 0 && current !== 1) throw new Error(`unsupported catalog schema version ${current}`);
+  if (current === 1) {
+    db.exec('DROP TABLE IF EXISTS listings');
+    db.exec('DROP TABLE IF EXISTS avatars');
+    db.exec('DROP TABLE IF EXISTS replaceable');
+    db.exec('DROP TABLE IF EXISTS bans');
+    db.exec('DROP TABLE IF EXISTS catalog');
   }
-  const names = readdirSync(fixturesDir)
-    .filter((name) => name.startsWith('relay-') && name.endsWith('.db'))
-    .sort();
-  const newest = names.at(-1);
-  if (!newest) throw new Error(`${fixturesDir} has no relay-YYYY-MM-DD.db`);
-  return resolve(fixturesDir, newest);
+  db.exec(SCHEMA);
+  db.exec('PRAGMA user_version = 2');
 }

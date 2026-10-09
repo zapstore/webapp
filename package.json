@@ -9,6 +9,7 @@
   "scripts": {
     "css:build": "bun --bun tailwindcss -i ./public/input.css -o ./public/tailwind.css --minify",
     "dev": "bun --bun webjs dev",
+    "import": "bun --bun modules/catalog/import-main.server.ts",
     "start": "bun --bun webjs start",
     "test": "webjs test",
     "test:server": "webjs test --server",
@@ -19,6 +20,7 @@
     "ci": "webjs ci"
   },
   "dependencies": {
+    "@noble/curves": "^2.4.0",
     "@webjsdev/cli": "latest",
     "@webjsdev/core": "latest",
     "@webjsdev/server": "latest",

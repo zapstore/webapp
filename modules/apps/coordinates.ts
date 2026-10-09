@@ -72,16 +72,3 @@ export function certificateHash(catalogPubkey: string, assets: AssetCertificate[
   });
   return pool[0]?.cert.trim().toLowerCase() ?? '';
 }
-
-/** Sum zap receipts that name the same app on more than one coordinate. */
-export function rankedZapApps(rows: { address: string; n: number }[]): string[] {
-  const totals = new Map<string, number>();
-  for (const row of rows) {
-    const ident = row.address.split(':').slice(2).join(':');
-    if (!ident || row.n <= 0) continue;
-    totals.set(ident, (totals.get(ident) ?? 0) + row.n);
-  }
-  return [...totals.entries()]
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
-    .map(([ident]) => ident);
-}

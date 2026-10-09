@@ -39,7 +39,6 @@ export interface ZapstoreApk {
 }
 
 export interface LandingData {
-  recent: LandingApp[];
   /** The app the hero phone shows. */
   hero: LandingApp | null;
   shelves: Shelf[];
