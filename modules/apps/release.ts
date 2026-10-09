@@ -1,0 +1,44 @@
+import { httpsOnly, readTags, tagValue, tagValues } from '#modules/apps/tags.ts';
+import type { ReleaseFacts } from '#modules/apps/types.ts';
+
+const ANDROID: Record<string, string> = {
+  '21': '5.0',
+  '23': '6.0',
+  '24': '7.0',
+  '26': '8.0',
+  '28': '9',
+  '29': '10',
+  '30': '11',
+  '31': '12',
+  '33': '13',
+  '34': '14',
+  '35': '15',
+  '36': '16',
+};
+
+export function releaseFacts(releaseJson: string, assetJson: string, count: number): ReleaseFacts | null {
+  const release = readTags(releaseJson);
+  const asset = readTags(assetJson);
+  if (!release && !asset && count === 0) return null;
+
+  const version = (release && tagValue(release, 'version')) || (asset && tagValue(asset, 'version')) || '';
+  const bytes = Number(asset ? tagValue(asset, 'size') : '');
+  const api = asset ? tagValue(asset, 'min_platform_version') : '';
+  const urls = asset ? tagValues(asset, 'url').map(httpsOnly).filter(Boolean) : [];
+  const named = ANDROID[api];
+
+  return {
+    version,
+    count,
+    sizeLabel: Number.isFinite(bytes) && bytes > 0 ? formatBytes(bytes) : '',
+    minAndroid: api ? (named ? `Android ${named}` : `API ${api}`) : '',
+    certificate: asset ? tagValue(asset, 'apk_certificate_hash') : '',
+    apkUrl: urls.find((url) => url.endsWith('.apk')) ?? urls[0] ?? '',
+  };
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
+  return `${bytes} B`;
+}

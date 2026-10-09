@@ -1,0 +1,16 @@
+export const DOWNLOAD_URL = 'https://github.com/zapstore/zapstore/releases';
+/** Redirects to the newest APK. The download overlay's QR code encodes the absolute form. */
+export const APK_URL = '/download';
+export const APK_SHARE_URL = 'zapstore.dev/download';
+export const ABOUT_URL = '/about';
+export const GITHUB_URL = 'https://github.com/zapstore/zapstore';
+
+export const DOCS_URL = '/docs';
+export const PUBLISH_URL = '/docs/publish';
+export const DEVELOPERS_URL = '/developers';
+export const DEV_FAQ_URL = '/docs/faq';
+export const USER_FAQ_URL = '/docs#faq';
+export const BLOG_URL = '/blog';
+export const ENTERPRISE_URL = '/enterprise';
+export const BRAND_URL = '/assets';
+export const TERMS_URL = '/terms';
