@@ -1,10 +1,29 @@
 const PUBKEY = /^[0-9a-f]{64}$/;
 
+let envFileTried = false;
+
 /** The catalog key from `CATALOG_PUBKEY`. It signs the indexer slot. */
 export function catalogPubkey(env: NodeJS.ProcessEnv = process.env): string {
-  const key = env.CATALOG_PUBKEY?.trim().toLowerCase() ?? '';
+  let key = env.CATALOG_PUBKEY?.trim().toLowerCase() ?? '';
+  // A dev server started before `.env` existed does not reload that file on its own.
+  if (!PUBKEY.test(key) && env === process.env && !envFileTried) {
+    envFileTried = true;
+    key = readEnvFile(env);
+  }
   if (!PUBKEY.test(key)) {
     throw new Error('CATALOG_PUBKEY is required and must be 64 hex characters');
   }
   return key;
+}
+
+/** Reads `CATALOG_PUBKEY` from `.env`. An empty process value would hide the file. */
+function readEnvFile(env: NodeJS.ProcessEnv): string {
+  Reflect.deleteProperty(env, 'CATALOG_PUBKEY');
+  try {
+    process.loadEnvFile?.();
+  } catch {
+    // No .env, or this runtime has nothing to load.
+  }
+  const raw = env['CATALOG_PUBKEY'];
+  return typeof raw === 'string' ? raw.trim().toLowerCase() : '';
 }
