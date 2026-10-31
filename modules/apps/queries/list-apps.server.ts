@@ -1,40 +1,58 @@
 'use server';
 
-import { cache } from '@webjsdev/server';
 import { plainLead } from '#modules/apps/parse.ts';
-import { iconSrc, listings } from '#modules/catalog/read.server.ts';
-import type { AppList, Category, SearchHit } from '#modules/apps/types.ts';
+import { iconSrc, listingRefs, listingsById, type ListingRef } from '#modules/catalog/read.server.ts';
+import type { AppList, SearchHit } from '#modules/apps/types.ts';
 
-const PAGE_SIZE = 48;
+/** Latest releases: five rows of the three-column grid. */
+const PAGE_SIZE = 15;
+/** A tag lists four rows of three, as search does. */
+const TAG_PAGE_SIZE = 12;
+/** Listings read per page. Some are not shown by the catalog, so it reads well past the page. */
+const READ_FACTOR = 4;
 
-export const listApps = cache(buildList, { key: 'apps-list', ttl: 600 });
-export const topCategories = cache(buildCategories, { key: 'apps-categories', ttl: 3600 });
-
-async function buildList(category: string, page: number): Promise<AppList> {
-  const matched = listings().filter((row) => {
-    if (!row.name) return false;
-    if (!category) return true;
-    return row.categories.includes(category);
+/**
+ * One page of listings, most recently updated first. `cursor` is the `next` of the page before.
+ * `back` is the `prev` of the page after, and reads the page that ends just before it.
+ */
+export async function listApps(tag: string, cursor: string, back = ''): Promise<AppList> {
+  const before = parseCursor(back);
+  const after = before ? null : parseCursor(cursor);
+  const size = tag ? TAG_PAGE_SIZE : PAGE_SIZE;
+  const limit = size * READ_FACTOR;
+  const refs = await listingRefs({
+    ...(tag ? { '#t': [tag] } : {}),
+    ...(before ? { before } : after ? { after } : {}),
+    limit,
   });
-  const slice = matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const apps: SearchHit[] = slice.map((row) => ({
-    ident: row.appId,
-    name: row.name,
-    icon: iconSrc(row.icon, row.iconUrl),
-    summary: row.summary || plainLead(row.content),
-  }));
-  return { apps, total: matched.length, page, pages: Math.max(1, Math.ceil(matched.length / PAGE_SIZE)) };
+  const rows = new Map((await listingsById(refs.map((ref) => ref.appId))).filter((row) => row.name).map((row) => [row.appId, row]));
+
+  const apps: SearchHit[] = [];
+  const shown = new Set<string>();
+  let last: ListingRef | null = null;
+  for (const ref of refs) {
+    if (apps.length === size) break;
+    last = ref;
+    const row = rows.get(ref.appId);
+    if (!row || shown.has(ref.appId)) continue;
+    shown.add(ref.appId);
+    apps.push({ ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content) });
+  }
+  // Nothing more lies in the direction read when the walk reached the end of what the database returned.
+  const exhausted = last === null || (last === refs.at(-1) && refs.length < limit);
+  const near = refs[0] ?? null;
+  if (before) {
+    // Read nearest first, so the page is the walk reversed. It ends at the listing nearest the one it was read from.
+    return { apps: apps.reverse(), next: near ? cursorOf(near) : '', prev: exhausted || !last ? '' : cursorOf(last), first: exhausted };
+  }
+  return { apps, next: exhausted || !last ? '' : cursorOf(last), prev: after && near ? cursorOf(near) : '', first: !after };
 }
 
-async function buildCategories(limit: number): Promise<Category[]> {
-  const counts = new Map<string, number>();
-  for (const row of listings()) {
-    for (const slug of new Set(row.categories)) {
-      counts.set(slug, (counts.get(slug) ?? 0) + 1);
-    }
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-    .slice(0, limit)
-    .map(([slug, count]) => ({ slug, count }));
+function cursorOf(ref: ListingRef): string {
+  return `${ref.createdAt}-${ref.id}`;
+}
+
+function parseCursor(cursor: string): { createdAt: number; id: string } | null {
+  const match = /^(\d{1,12})-([0-9a-f]{64})$/.exec(cursor.trim());
+  return match ? { createdAt: Number(match[1]), id: match[2]! } : null;
 }

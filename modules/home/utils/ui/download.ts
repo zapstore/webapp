@@ -4,19 +4,18 @@ import { icon } from '#lib/utils/icons.ts';
 import { CONTAINER, buttonClass } from '#lib/utils/ui.ts';
 import { getZapstoreButton } from '#modules/home/utils/ui/get-zapstore.ts';
 
+/** The closing panel on the social section's ground. */
 export function download() {
   return html`
-    <section id="download" class="bg-[linear-gradient(to_bottom,var(--color-canvas)_50%,var(--color-night)_50%)] pb-4" aria-labelledby="download-heading">
-      <div class="${CONTAINER} relative isolate flex flex-wrap items-center justify-between gap-8 overflow-hidden rounded-2xl bg-[linear-gradient(120deg,var(--color-action-pressed),var(--color-action))] px-6 py-10 shadow-float md:px-14 md:py-16">
-        <img src="/public/mark.svg" alt="" class="pointer-events-none absolute -right-6 -bottom-24 -z-10 h-[340px] w-auto rotate-12 opacity-[0.12]" aria-hidden="true">
-        <div>
-          <h2 id="download-heading" class="text-headline font-semibold text-white">Take back your apps.</h2>
-          <p class="mt-3 max-w-[46ch] text-lg leading-[1.5] text-white/85">One download, no sign-up. The catalog comes with the app, so it’s ready the moment you open it. Works on GrapheneOS, LineageOS and stock Android.</p>
+    <section id="download" class="pb-24 md:pb-32" aria-labelledby="download-heading">
+      <div class="${CONTAINER} grid justify-items-center rounded-2xl bg-lines px-5 py-[72px] text-center md:px-8 md:py-[104px]">
+        <h2 id="download-heading" class="lp-section-title max-w-[14ch]">Take back <span class="mark">your apps</span></h2>
+        <p class="lp-lead mt-5 max-w-[40ch]">One download, no sign-up. The catalog arrives with the app, ready the moment you open it.</p>
+        <div class="mt-9 flex w-full flex-wrap justify-center gap-3">
+          ${getZapstoreButton(buttonClass('primary', 'lg', 'max-sm:flex-1'), html`${icon('download', 'size-[18px]')}Download for Android`)}
+          <a href=${GITHUB_URL} class=${buttonClass('outline', 'lg', 'max-sm:flex-1')}>${icon('github', 'size-[18px]')}View the source</a>
         </div>
-        <div class="flex w-full flex-wrap gap-3 md:w-auto">
-          ${getZapstoreButton(buttonClass('inverse', 'lg', 'max-md:flex-1'), html`${icon('download', 'size-[18px]')}Download for Android`)}
-          <a href=${GITHUB_URL} class=${buttonClass('ghost', 'lg', 'max-md:flex-1')}>${icon('github', 'size-[18px]')}GitHub</a>
-        </div>
+        <small class="mt-5 block text-body-lg text-text-3">Works on GrapheneOS, LineageOS and stock Android.</small>
       </div>
     </section>
   `;

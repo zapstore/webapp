@@ -1,14 +1,45 @@
-import { Marked, Renderer } from 'marked';
+import { Marked, Renderer, type Tokens } from 'marked';
+import { nprofileKey } from '#lib/utils/naddr.ts';
+import { npubDecode, npubEncode, shortNpub } from '#lib/utils/npub.ts';
 
 const renderer = new Renderer();
 
 renderer.html = () => '';
 
 renderer.link = function ({ href, tokens }) {
+  insideLink = true;
   const text = this.parser.parseInline(tokens);
+  insideLink = false;
   const url = httpUrl(href);
   if (!url) return text;
-  return `<a href="${escapeAttr(url)}" rel="noopener noreferrer">${text}</a>`;
+  // Our own articles are ours. A link a person wrote in the catalog is not endorsed by us.
+  const rel = localContent ? 'noopener noreferrer' : 'noopener noreferrer nofollow ugc';
+  return `<a href="${escapeAttr(url)}" rel="${rel}">${text}</a>`;
+};
+
+let insideLink = false;
+let mentionNames: Record<string, string> = {};
+const ENTITY_START = /(?:nostr:)?np(?:ub|rofile)1/;
+const ENTITY = /^(?:nostr:)?(npub1[023456789acdefghjklmnpqrstuvwxyz]{58}|nprofile1[023456789acdefghjklmnpqrstuvwxyz]{20,})/;
+
+/** An `npub` or `nprofile` in the text: the person's name, linking to their profile here. */
+const mention = {
+  name: 'mention',
+  level: 'inline' as const,
+  start: (src: string) => src.search(ENTITY_START),
+  tokenizer(src: string) {
+    const match = ENTITY.exec(src);
+    if (!match) return undefined;
+    const bech = match[1]!;
+    const pubkey = bech.startsWith('npub') ? npubDecode(bech) : nprofileKey(bech);
+    return pubkey ? { type: 'mention', raw: match[0], pubkey } : undefined;
+  },
+  renderer(token: Tokens.Generic) {
+    const pubkey = String(token['pubkey']);
+    const npub = npubEncode(pubkey);
+    const label = escapeAttr(mentionNames[pubkey] || shortNpub(npub));
+    return insideLink ? label : `<a href="/profile/${npub}">${label}</a>`;
+  },
 };
 
 let localContent = false;
@@ -26,7 +57,7 @@ renderer.heading = function ({ tokens, depth, text }) {
   return `<h${depth} id="${escapeAttr(headingId(text, headingSeen))}">${inner}</h${depth}>\n`;
 };
 
-const marked = new Marked({ gfm: true, renderer });
+const marked = new Marked({ gfm: true, renderer, extensions: [mention] });
 
 export interface MarkdownHeading {
   id: string;
@@ -57,14 +88,16 @@ export function markdownOutline(source: string): MarkdownHeading[] {
  * `local` is for our own articles: images under `/public/`, same-site links, and heading ids.
  * Catalog text stays https-only and does not get ids.
  */
-export function renderMarkdown(source: string, local = false): string {
+export function renderMarkdown(source: string, local = false, names: Record<string, string> = {}): string {
   localContent = local;
+  mentionNames = names;
   headingSeen = new Map();
   try {
     const rendered = marked.parse(source, { async: false });
     return typeof rendered === 'string' ? rendered.trim() : '';
   } finally {
     localContent = false;
+    mentionNames = {};
   }
 }
 

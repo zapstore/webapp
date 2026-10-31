@@ -35,7 +35,7 @@ export const DEVELOPER_FAQ: FaqGroup[] = [
       },
       {
         q: 'Does publishing cost money?',
-        a: 'No listing fee, no revenue share, and no registration fee. People can zap you directly. Zapstore takes no cut.',
+        a: 'Not for a key people already trust: a good web of trust score publishes free, and indexed apps are free. A new key pays a one-time fee to be whitelisted. There is no revenue share. People can zap you directly, and Zapstore takes no cut.',
       },
       {
         q: 'How often can I ship an update?',
@@ -59,7 +59,7 @@ export const DEVELOPER_FAQ: FaqGroup[] = [
       },
       {
         q: 'What is the difference between a claimed listing and an indexed one?',
-        a: '**Indexed** means the Zapstore indexer published the listing from the app’s public releases. The APK still downloads from that source.\n\n**Claimed** means you publish the listing with your own key. That is the stronger identity, and it lets you replace the metadata.',
+        a: '**Indexed** means the Zapstore indexer published the listing from the app’s public releases. The APK still downloads from that source.\n\n**Claimed** means you publish the listing with your own key. That is the stronger identity, and your listing has priority. If the indexer finds a newer release on your forge first, it shows that release with the metadata from your `zapstore.yaml`.',
       },
     ],
   },
@@ -67,6 +67,10 @@ export const DEVELOPER_FAQ: FaqGroup[] = [
     id: 'signing',
     title: 'Signing and trust',
     items: [
+      {
+        q: 'Which Nostr key should I claim with?',
+        a: 'Your best one: the key with your follows, your reputation, and your Lightning address. Its web of trust score usually lets you publish with nothing else, zaps go to it, and people recognise it. A new throwaway key usually pays a one-time fee to be whitelisted, and zaps and trust do not follow you. For CI, give the build machine a delegate of that key instead of a separate identity.',
+      },
       {
         q: 'How does verification work?',
         a: 'You sign the listing. Zapstore checks that signature, compares the APK hash, and compares the Android signing certificate with earlier releases and with any certificate proof you linked. The [trust model](/docs/trust) is the user-facing version of this.',
@@ -121,15 +125,15 @@ export const DEVELOPER_FAQ: FaqGroup[] = [
     items: [
       {
         q: 'How do people find my app?',
-        a: 'Search, categories, and the app page. Link to `/apps/` plus your package id from your site or release notes.',
+        a: 'Search, tags, and the app page. Link to `/apps/` plus your package id from your site or release notes.',
       },
       {
         q: 'How do zaps work?',
-        a: 'Zaps go to you, not through Zapstore, and there is no fee. Add a Lightning address on your publisher profile. People send the zap from the app.',
+        a: 'A zap goes to the pubkey on your current C1 proof, not through Zapstore, and there is no fee. Put a Lightning address on that key’s profile. With no current proof, the zap goes to the Zapstore catalog, and the app says so. A listing does not name a recipient.',
       },
       {
         q: 'Can I see downloads?',
-        a: 'A claimed app includes developer analytics. Counts on the relay are aggregate. They are not tied to a person, and they never include someone’s installed-app list.',
+        a: 'No. The Zapstore app sends no telemetry, so nothing reports what someone installs. The relay counts only daily catalog syncs, for the operator, and not per app. Zaps and comments are the public signal.',
       },
     ],
   },

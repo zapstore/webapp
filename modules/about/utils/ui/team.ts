@@ -28,8 +28,8 @@ export function team() {
   return html`
     <section class="overflow-hidden border-t border-line py-20 md:pt-28 md:pb-16" aria-labelledby="team-heading">
       <div class="${CONTAINER}">
-        <h2 id="team-heading" class="text-headline font-semibold">The people behind it</h2>
-        <p class="mt-2.5 max-w-[46ch] text-lg text-text-2">The people, collaborators, and donors who make Zapstore possible.</p>
+        <h2 id="team-heading" class="text-headline font-bold">The people behind it</h2>
+        <p class="mt-2.5 max-w-[46ch] text-lead text-text-2">The people, collaborators, and donors who make Zapstore possible.</p>
       </div>
       <div class="relative mt-4 h-[400px] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] sm:h-[460px] md:h-[560px] lg:h-[640px]">
         <ul class="absolute top-1/2 left-1/2 h-[640px] w-[980px] origin-center -translate-x-1/2 -translate-y-1/2 scale-[0.58] sm:scale-[0.7] md:scale-[0.84] lg:scale-100">
@@ -47,8 +47,8 @@ function person(member: Person) {
       <a href=${member.href} target="_blank" rel="noopener noreferrer" class="flex w-[180px] flex-col items-center gap-2.5 text-center">
         <img src=${member.image} alt="" width="120" height="120" loading="lazy" decoding="async" class="size-[120px] rounded-full border-2 border-white/8 object-cover">
         <span>
-          <b class="block text-xl font-semibold whitespace-nowrap">${member.name}</b>
-          <small class="text-base text-text-2">${member.role}</small>
+          <b class="block text-title-3 whitespace-nowrap">${member.name}</b>
+          <small class="text-body-lg text-text-2">${member.role}</small>
         </span>
       </a>
     </li>

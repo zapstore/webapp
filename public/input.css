@@ -1,89 +1,50 @@
 @import "tailwindcss";
+@import "./tokens.css";
+@import "../modules/home/home.css";
 
 @source "../app/**/*.{ts,js}";
 @source "../components/**/*.{ts,js}";
 @source "../modules/**/*.{ts,js}";
 @source "../lib/**/*.{ts,js}";
 
-/* Instrument Sans (SIL OFL 1.1), variable 400–700, latin subset. */
+/* DM Sans and Instrument Serif italic (SIL OFL 1.1), latin subset, self-hosted.
+   DM Sans carries the UI. Instrument Serif italic is the marked word in headlines. */
 @font-face {
-  font-family: "Instrument Sans";
+  font-family: "DM Sans";
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 100 1000;
   font-display: swap;
-  src: url("fonts/instrument-sans-var.woff2") format("woff2");
+  src: url("fonts/dm-sans-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: italic;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("fonts/dm-sans-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/instrument-serif-italic.woff2") format("woff2");
 }
 
-/* Design System v3 ("Open Shelf"). Values mirror design/system/tokens.json. */
+/* Design System v3.13 ("Open Shelf"), dark stone. Colors, radii, type, shadows and easing come from tokens.css,
+   generated from design/system/tokens.json by design/system/build.ts. */
 @theme {
   --breakpoint-md: 45.0625rem;
   --breakpoint-lg: 67.5625rem;
 
-  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --spacing: 4px;
 
-  --color-canvas: #0b0b0c;
-  --color-surface-1: #141415;
-  --color-surface-2: #1b1b1d;
-  --color-surface-3: #232325;
-  --color-surface-4: #2c2c2f;
-  --color-line: rgb(255 255 255 / 7%);
-  --color-line-strong: rgb(255 255 255 / 13%);
-  --color-highlight: rgb(255 255 255 / 3%);
-  --color-text: #f2f2f3;
-  --color-text-2: #a6a6ab;
-  --color-text-3: #8e8e94;
-  --color-action: #3065a6;
-  --color-action-hover: #3671ba;
-  --color-action-pressed: #275286;
-  --color-action-text: #73aaed;
-  --color-action-tint: rgb(48 101 166 / 16%);
-  --color-verified: #30a66f;
-  --color-verified-tint: rgb(48 166 111 / 12%);
-  --color-warning: #f2b95b;
-  --color-danger: #f0706e;
-  --color-brand: #173a61;
-  --color-ink-2: #5c5c62;
-  --color-night: #111113;
-  --color-night-2: #18181b;
-  --color-sky: #4b8ad6;
-
-  --radius-bar: 2px;
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-control: 10px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-2xl: 32px;
-
-  --text-display: clamp(2.75rem, 1.6rem + 3.6vw, 4.5rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.04em;
-  --text-headline: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
-  --text-headline--line-height: 1.08;
-  --text-headline--letter-spacing: -0.035em;
-
-  --shadow-float: 0 18px 48px rgb(0 0 0 / 50%), 0 2px 8px rgb(0 0 0 / 30%);
-  --shadow-sheet: 0 -24px 64px rgb(0 0 0 / 55%), 0 -1px 0 rgb(255 255 255 / 6%);
-  --shadow-device: 0 40px 90px rgb(0 0 0 / 55%), 0 8px 24px rgb(0 0 0 / 35%);
-
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --animate-marquee: marquee 56s linear infinite;
   --animate-fill: fill 6s linear;
-  --animate-drift: drift 26s ease-in-out infinite alternate;
-  --animate-drift-slow: drift 38s ease-in-out -12s infinite alternate-reverse;
-  --animate-twinkle: twinkle 7s ease-in-out infinite alternate;
-  @keyframes drift {
-    from { transform: translate(-50%, 0) scale(1); }
-    50% { transform: translate(-42%, -6%) scale(1.12); }
-    to { transform: translate(-58%, 4%) scale(0.94); }
-  }
-  @keyframes twinkle {
-    from { opacity: 0.35; }
-    to { opacity: 0.9; }
-  }
   @keyframes marquee {
     to { transform: translateX(-50%); }
   }
@@ -106,13 +67,39 @@
     background: var(--color-canvas);
     color: var(--color-text);
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: var(--text-body);
+    font-weight: 490;
+    letter-spacing: -0.02em;
     line-height: 1.5;
     caret-color: var(--color-action-text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { text-wrap: balance; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+  /* Film grain over the whole page (DESIGN.md › Section tones). */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.08;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .mark {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.1em;
+    letter-spacing: -0.01em;
+    font-synthesis: none;
+    padding-right: 0.08em;
+  }
   p { text-wrap: pretty; }
   ::selection {
     background: var(--color-action);
@@ -126,34 +113,35 @@
   summary::-webkit-details-marker { display: none; }
 
   .about :where(p, ul, ol, pre, blockquote) {
-    margin: 1rem 0 0;
+    margin: 19px 0 0;
   }
+  .about > :first-child { margin-top: 0; }
   .about blockquote {
     border-left: 2px solid var(--color-line-strong);
-    padding-left: 1rem;
+    padding-left: 19px;
   }
   .about :where(h1, h2, h3, h4) {
-    margin: 1.75rem 0 0;
+    margin: 33px 0 0;
     color: var(--color-text);
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.25;
   }
-  .about h1 { font-size: 1.375rem; }
-  .about h2 { font-size: 1.25rem; }
-  .about h3, .about h4 { font-size: 1.125rem; }
+  .about h1 { font-size: var(--text-figure); }
+  .about h2 { font-size: var(--text-title-2); }
+  .about h3, .about h4 { font-size: var(--text-title-3); }
   .about a {
     color: var(--color-action-text);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   .about strong { color: var(--color-text); font-weight: 600; }
-  .about ul, .about ol { padding-left: 1.25rem; }
+  .about ul, .about ol { padding-left: 23px; }
   .about ul { list-style: disc; }
   .about ol { list-style: decimal; }
-  .about li { margin-top: 0.35rem; }
+  .about li { margin-top: 7px; }
   .about code, .about pre {
-    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
   }
   .about code {
     font-size: 0.9em;
@@ -163,11 +151,11 @@
   }
   .about pre {
     overflow-x: auto;
-    padding: 0.9rem 1rem;
+    padding: 17px 19px;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-control);
     background: var(--color-surface-1);
-    font-size: 0.8125rem;
+    font-size: var(--text-caption);
     line-height: 1.55;
   }
   .about pre code { background: none; padding: 0; }
@@ -175,15 +163,15 @@
     display: block;
     width: max-content;
     max-width: 100%;
-    margin-top: 1rem;
+    margin-top: 19px;
     overflow-x: auto;
     border-collapse: collapse;
-    font-size: 0.9375rem;
+    font-size: var(--text-body);
     line-height: 1.45;
   }
   .about th, .about td {
     border-bottom: 1px solid var(--color-line);
-    padding: 0.55rem 1.25rem 0.55rem 0;
+    padding: 10px 23px 10px 0;
     text-align: left;
     vertical-align: top;
   }
@@ -191,46 +179,12 @@
   .about img { max-width: 100%; height: auto; border-radius: var(--radius-md); }
 }
 
-/* Sparse starfield for night bands; two offsets so the pattern never reads as a grid. */
-@utility bg-stars {
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 70%), transparent),
-    radial-gradient(1px 1px at 27% 64%, rgb(255 255 255 / 45%), transparent),
-    radial-gradient(1.5px 1.5px at 41% 32%, rgb(255 255 255 / 60%), transparent),
-    radial-gradient(1px 1px at 58% 12%, rgb(255 255 255 / 50%), transparent),
-    radial-gradient(1px 1px at 69% 48%, rgb(255 255 255 / 40%), transparent),
-    radial-gradient(1.5px 1.5px at 83% 24%, rgb(255 255 255 / 65%), transparent),
-    radial-gradient(1px 1px at 92% 70%, rgb(255 255 255 / 45%), transparent),
-    radial-gradient(1px 1px at 6% 82%, rgb(255 255 255 / 40%), transparent);
-  background-size: 560px 420px;
-}
-
-/*
- * Soft glows. Faint dark gradients band visibly on 8-bit displays, so the falloff is eased
- * across several stops and every glow sits under `bg-grain`, which dithers the remaining steps.
- * Set strength with `[--glow:0.2]`.
- */
-@utility glow-cobalt {
-  background-image: radial-gradient(closest-side,
-    rgb(48 101 166 / calc(var(--glow, 0.2) * 1)),
-    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.8)) 20%,
-    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.52)) 40%,
-    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.26)) 60%,
-    rgb(48 101 166 / calc(var(--glow, 0.2) * 0.08)) 80%,
-    rgb(48 101 166 / 0));
-}
-@utility glow-green {
-  background-image: radial-gradient(closest-side,
-    rgb(48 166 111 / calc(var(--glow, 0.1) * 1)),
-    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.8)) 20%,
-    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.52)) 40%,
-    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.26)) 60%,
-    rgb(48 166 111 / calc(var(--glow, 0.1) * 0.08)) 80%,
-    rgb(48 166 111 / 0));
-}
-@utility bg-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+/* The contour line field, faded toward its edges into `--lines-tone` (tone B unless the section sets one). */
+@utility bg-lines {
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 30%, var(--lines-tone, var(--color-tone-b)) 85%),
+    url("/public/home/lines.svg") center / cover no-repeat,
+    var(--lines-tone, var(--color-tone-b));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -242,14 +196,50 @@
   }
 }
 
-/* Stacked lines that crossfade. The cell sizes to the longest line. */
+/* Long prose clipped with a fade. The .see-more checkbox before it opens it; its label after it says which. */
+.see-more-body {
+  max-height: 281px;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+.see-more:checked ~ .see-more-body {
+  max-height: none;
+  mask-image: none;
+}
+.see-more:checked ~ label .more,
+.see-more:not(:checked) ~ label .less {
+  display: none;
+}
+/* Generated and original descriptions: the .about-swap checkbox picks which pair is shown. */
+.about-swap:not(:checked) ~ .about-original,
+.about-swap:checked ~ .about-generated {
+  display: none;
+}
+.about-swap:focus-visible ~ p label {
+  outline: 2px solid var(--color-action-text);
+  outline-offset: 2px;
+}
+.see-more:focus-visible ~ label {
+  outline: 2px solid var(--color-action-text);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* Stacked lines that crossfade. The cell sizes to the longest line, and each line stays on one row. */
 .phrase-cycle {
   display: inline-grid;
   vertical-align: baseline;
 }
+.phrase-cycle.mark {
+  font-size: clamp(21.6px, calc((100vw - 56px) / 17), 84px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  padding-right: 0;
+}
 .phrase-cycle > span {
   grid-area: 1 / 1;
   opacity: 0;
+  white-space: nowrap;
   animation: phrase 12.8s ease-in-out infinite;
 }
 .phrase-cycle > span:nth-child(2) { animation-delay: -9.6s; }

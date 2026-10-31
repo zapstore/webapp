@@ -1,0 +1,25 @@
+{
+  "imports": {
+    "@noble/ciphers/chacha.js": "/__webjs/vendor/@noble--ciphers@2.4.0__chacha.js.js",
+    "@noble/ciphers/utils.js": "/__webjs/vendor/@noble--ciphers@2.4.0__utils.js.js",
+    "@noble/curves/secp256k1.js": "/__webjs/vendor/@noble--curves@2.4.0__secp256k1.js.js",
+    "@noble/hashes/hkdf.js": "/__webjs/vendor/@noble--hashes@2.4.0__hkdf.js.js",
+    "@noble/hashes/hmac.js": "/__webjs/vendor/@noble--hashes@2.4.0__hmac.js.js",
+    "@noble/hashes/sha2.js": "/__webjs/vendor/@noble--hashes@2.4.0__sha2.js.js",
+    "@noble/hashes/utils.js": "/__webjs/vendor/@noble--hashes@2.4.0__utils.js.js",
+    "marked": "/__webjs/vendor/marked@18.1.1.js",
+    "uqr": "/__webjs/vendor/uqr@0.1.3.js"
+  },
+  "integrity": {
+    "/__webjs/vendor/@noble--ciphers@2.4.0__chacha.js.js": "sha384-1XdNrxbJu5IW27NYM8Z/7Df0DEAgoEcDXFrNtDGJ13eu8nofZD5ZOHu4pNzrXP1y",
+    "/__webjs/vendor/@noble--ciphers@2.4.0__utils.js.js": "sha384-NbF/rues8R4SC8wEPnOmyICFQnHS8ruOFbBIiQpQqOMweba3z3kM9V765OAn8lOY",
+    "/__webjs/vendor/@noble--curves@2.4.0__secp256k1.js.js": "sha384-6bMWwi1ic97/EpP9oVFiCwmvK93T05DlLnmhgEGXA+XPVHcr4aJORLPtk2iseKiP",
+    "/__webjs/vendor/@noble--hashes@2.4.0__hkdf.js.js": "sha384-jvi4YHUUSwdPYskgQ3z8wI1rt6G25kI2I+MurVSQIbxdhsYPtW6gRQIBDdwx7kxs",
+    "/__webjs/vendor/@noble--hashes@2.4.0__hmac.js.js": "sha384-T+vGWnGryWubEFH8lQdk8LN00eOX+mpsmHwdXuC6L6KIIn46POY/2hauzVrdjZNH",
+    "/__webjs/vendor/@noble--hashes@2.4.0__sha2.js.js": "sha384-YXgpTrphhgj/WMtfF9PcPZQOE57vqATkv4wTjdFflOBTMR5ro2T6S/MkCc9vVH5q",
+    "/__webjs/vendor/@noble--hashes@2.4.0__utils.js.js": "sha384-YFMR8BWPimRHARZs0bAtgjKOWPQL0ND/lZk6QwHVzhzx71FWSqzQb1ToPgVtqapB",
+    "/__webjs/vendor/marked@18.1.1.js": "sha384-3zyzJHbICZVHR8JCCUAEEJ0IfpypHKS28C4Dscg3prb8nDVH5OR0JL/jHj9zBD39",
+    "/__webjs/vendor/uqr@0.1.3.js": "sha384-0GVAtl+iA2r3B2mdNlgxAt/LMh3KaxfFhVMhb+HqVPKEqf08G1Wd00KvFFpNFdAJ"
+  },
+  "provider": "jsdelivr"
+}

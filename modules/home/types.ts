@@ -1,10 +1,11 @@
 import type { FactPill } from '#modules/apps/facts.ts';
+import type { ActivityItem, StackCard } from '#modules/apps/types.ts';
 
 /** One app as the landing page shows it. */
 export interface LandingApp {
   ident: string;
   name: string;
-  /** Bunny CDN url of the icon, or '' when the listing has none. */
+  /** Inlined artifact WebP, a CDN url, or '' when the listing has none. */
   icon: string;
   tagline: string;
   description: string;
@@ -20,12 +21,6 @@ export interface LandingApp {
   certificates: number;
 }
 
-export interface Shelf {
-  id: string;
-  label: string;
-  apps: LandingApp[];
-}
-
 /** Zapstore's own newest APK, for the download overlay. */
 export interface ZapstoreApk {
   version: string;
@@ -38,10 +33,10 @@ export interface ZapstoreApk {
   minAndroid: string;
 }
 
-export interface LandingData {
-  /** The app the hero phone shows. */
-  hero: LandingApp | null;
-  shelves: Shelf[];
-  zapstore: ZapstoreApk | null;
-  zapped: LandingApp[];
+/** What the home page's social tiles show, read from the catalog database. */
+export interface SocialData {
+  zaps: ActivityItem[];
+  comments: ActivityItem[];
+  stacks: StackCard[];
+  totals: { zaps: number; sats: number; comments: number; stacks: number };
 }

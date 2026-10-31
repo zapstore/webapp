@@ -15,7 +15,7 @@ const ARTICLES: Record<string, { title: string; description: string; lead: strin
   publish: {
     title: 'Publishing apps',
     description: 'Publish an Android app to Zapstore with zsp: sources, metadata, signing, and the repository check.',
-    lead: 'Publish with your own key. There is no listing fee and no approval queue.',
+    lead: 'Publish with your own key. There is no approval queue, and a key people already trust publishes free.',
     file: 'publish.md',
   },
   trust: {

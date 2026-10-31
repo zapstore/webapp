@@ -8,7 +8,7 @@ export interface Question {
 export const QUESTIONS: Question[] = [
   {
     q: 'What does Zapstore know about me?',
-    a: 'As little as possible. The Android app downloads the public catalog, then checks for updates and runs searches on your phone, so your installed apps and search terms stay there. Downloads are only counted in aggregate, never tied to you.',
+    a: 'As little as possible. The Android app downloads the public catalog, then checks for updates and runs searches on your phone, so your installed apps and search terms stay there. The app sends no telemetry. The catalog relay keeps daily totals of catalog fetches and of the downloads it serves, with nothing tied to you.',
   },
   {
     q: 'How is Zapstore different from F-Droid, Obtainium or Aurora Store?',
@@ -28,7 +28,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     q: 'I make an app. Can I take over its listing?',
-    a: 'Yes. Claiming your app is free. It lets you control its listing, publish releases yourself, remove the app, and receive zaps directly with no Zapstore fee.',
+    a: 'Yes. Claiming your app is free. It lets you control its listing, publish releases yourself, remove the app, and receive zaps on that proof’s pubkey with no Zapstore fee.',
   },
 ];
 
@@ -65,7 +65,7 @@ export const FAQ: Question[] = [
   },
   {
     q: 'Can I pay a developer directly?',
-    a: 'Yes. Zaps go to the developer from the app page, and Zapstore takes no fee.',
+    a: 'Yes, when the app has a current C1 proof. The zap goes to that proof’s pubkey from the Zapstore app, and Zapstore takes no fee. With no current proof, the zap goes to the Zapstore catalog, and the app says so.',
   },
   {
     q: 'What is an indexed listing?',
@@ -108,7 +108,7 @@ export const GUIDE: GuideSection[] = [
       { title: 'What leaves your phone', body: 'Requests for the public catalog, and app downloads from the catalog or from the developer’s own release source.' },
       { title: 'Searching on the website', body: 'Search on this site runs on our servers, because a web page can’t hold the whole catalog. Queries aren’t logged. The Android app searches offline.' },
       { title: 'Page views on this website', body: 'The site counts page views with Simple Analytics, through our own server, so your IP address is not sent to them. A page view records the path, the referrer, the browser, the language, the time zone, and the screen size. Search queries are not included.' },
-      { title: 'Tracking libraries', body: 'Each app is checked for analytics, advertising and tracking libraries, so you can see what an app might send before you install it.' },
+      { title: 'Shares data', body: 'An app page shows Shares data when it includes a library that can send analytics, an identifier, or a crash report, and Ads when it includes an ad library.' },
     ],
   },
   {
@@ -128,7 +128,7 @@ export const GUIDE: GuideSection[] = [
     topics: [
       { title: 'The catalog', body: 'Free, ungated and on by default. Developers publish directly, and the indexer keeps thousands more apps up to date from their sources.' },
       { title: 'Bans', body: 'A catalog can refuse a publisher. Every ban on the Zapstore catalog and its reason is public on the bans page.' },
-      { title: 'Zaps to developers', body: 'Zap the people who make your apps directly from their app page. Zapstore takes no fee.' },
+      { title: 'Zaps to developers', body: 'When an app has a current C1 proof, a zap goes to that pubkey. Zapstore takes no fee. With no current proof, the zap goes to the Zapstore catalog.' },
       { title: 'Community catalogs', body: 'Coming soon. Teams and communities will be able to publish their own lists, and Zapstore will read them like any other.' },
     ],
   },
@@ -137,7 +137,7 @@ export const GUIDE: GuideSection[] = [
     title: 'For developers',
     lead: 'Publish your app with your own key, or claim the listing the indexer already maintains.',
     topics: [
-      { title: 'Claim your app', body: 'A free claim gives you control over the listing’s metadata, removal, and direct zaps with no Zapstore fee.' },
+      { title: 'Claim your app', body: 'A free claim gives you control over the listing’s metadata and removal. Zaps go to the pubkey on that proof, with no Zapstore fee.' },
       { title: 'Publish releases', body: 'Publish signed releases yourself from the command line or your CI. Zapstore keeps the newest complete release.' },
     ],
     link: { label: 'Read the publishing guide', href: PUBLISH_URL },
@@ -175,7 +175,7 @@ export const DOCS_NAV: DocGroup[] = [
 
 /** Reading order for the previous and next links. */
 export const DOC_PAGES: DocLink[] = [
-  { href: '/docs', label: 'Help' },
+  { href: '/docs', label: 'Docs' },
   { href: '/docs/publish', label: 'Publishing' },
   { href: '/docs/trust', label: 'Trust model' },
   { href: '/docs/nips', label: 'NIPs' },

@@ -1,5 +1,7 @@
-const ORIGIN = 'https://cdn.zapstore.dev/';
-const BUNNY = 'https://zsapk.b-cdn.net/blobs/';
+import { BUNNY, ORIGIN, iconClass } from '#modules/apps/cdn.ts';
+
+export { cdnClass, iconClass, screenshotUrl } from '#modules/apps/cdn.ts';
+
 const HASH = /^[0-9a-f]{64}$/;
 
 const resolved = new Map<string, Promise<string>>();
@@ -45,12 +47,5 @@ export function onBunny(url: string): boolean {
 export async function iconUrl(url: string): Promise<string> {
   if (!url) return '';
   const base = await bunnyBase(url);
-  return base.startsWith(BUNNY) || base.startsWith(ORIGIN) ? `${base}?class=icon` : base;
-}
-
-/** A screenshot resized by Bunny to `width` and served as webp. */
-export async function screenshotUrl(url: string, width: number): Promise<string> {
-  if (!url) return '';
-  const base = await bunnyBase(url);
-  return base.startsWith(BUNNY) ? `${base}?width=${width}&format=webp` : base;
+  return iconClass(base) || base;
 }

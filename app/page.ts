@@ -1,29 +1,32 @@
 import { html } from '@webjsdev/core';
-import { landingData } from '../modules/home/queries/landing.server.ts';
-import { voicePosts } from '../modules/home/queries/voices.server.ts';
+import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
+import { socialData } from '#modules/home/queries/social.server.ts';
+import { voicePosts } from '#modules/home/queries/voices.server.ts';
+import { catalogs } from '#modules/home/utils/ui/catalogs.ts';
 import { download } from '#modules/home/utils/ui/download.ts';
-import { features } from '#modules/home/utils/ui/features.ts';
 import { hero } from '#modules/home/utils/ui/hero.ts';
 import { privacy } from '#modules/home/utils/ui/privacy.ts';
+import { provenance } from '#modules/home/utils/ui/provenance.ts';
+import { questions } from '#modules/home/utils/ui/questions.ts';
 import { saying } from '#modules/home/utils/ui/quotes.ts';
-import { shelves } from '#modules/home/utils/ui/shelves.ts';
+import { social } from '#modules/home/utils/ui/social.ts';
 export const metadata = {
   title: 'Zapstore — The private app store for Android',
-  description: 'Zapstore is a private, open app store for Android. Search and update checks happen on your phone, no account is needed, and every app shows what it does with your data.',
+  description: 'The private app store for your Android. Search and updates run on your phone. Every install is checked against its developer’s signature and scanned for trackers. Sign in only to comment and share.',
+  cacheControl: CATALOG_CACHE_CONTROL,
 };
 
-export const revalidate = 300;
-
 export default async function Home() {
-  const data = await landingData();
-  const posts = voicePosts();
+  const [posts, activity] = await Promise.all([voicePosts(), socialData()]);
   return html`
     <main id="main">
-      ${hero(data.hero)}
+      ${hero()}
       ${privacy()}
-      ${features(data.shelves[0]?.apps ?? [])}
-      ${shelves(data.shelves)}
+      ${provenance()}
+      ${catalogs()}
+      ${social(activity)}
       ${saying(posts)}
+      ${questions()}
       ${download()}
     </main>
   `;

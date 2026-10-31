@@ -13,7 +13,7 @@ export default function DeveloperFaq() {
     <div class="mt-12 grid gap-12">
       ${DEVELOPER_FAQ.map((group) => html`
         <section id=${group.id} class="scroll-mt-24" aria-labelledby=${`${group.id}-heading`}>
-          <h2 id=${`${group.id}-heading`} class="text-[1.375rem] leading-[1.25] font-semibold tracking-[-0.02em]">${group.title}</h2>
+          <h2 id=${`${group.id}-heading`} class="text-title-2">${group.title}</h2>
           <div class="mt-4">${faqMarkdown(group.items, 'docs')}</div>
         </section>
       `)}

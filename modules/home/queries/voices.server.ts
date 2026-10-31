@@ -1,8 +1,19 @@
-import { httpsOnly } from '#modules/apps/tags.ts';
-import { profileEvent } from '#modules/catalog/read.server.ts';
+'use server';
 
-/** Public notes previously shown on zapstore.dev. */
-const POSTS: { id: string; pubkey: string; content: string; createdAt: number }[] = [
+import { readFileSync } from 'node:fs';
+import { httpsOnly } from '#modules/apps/tags.ts';
+import { avatarSrc, profileEvents } from '#modules/catalog/read.server.ts';
+
+interface Note {
+  id: string;
+  pubkey: string;
+  content: string;
+  createdAt: number;
+  name?: string;
+}
+
+/** Homepage notes from before the relay sweep. Later notes are voices.json. */
+const POSTS: Note[] = [
   { id: '57e3be4f64c8d0bbf0d4da1f2cccf943614daa9f9ed85a2674d1e5f50acb1b55', pubkey: '81c8228c58a71b0e8ef74728ff6a9125616cad000a52a5455a17ba3819a7f373', content: 'Yeah, grapheneOS, zapstore rocks!\n#grapheneos #zapstore', createdAt: 1755933127 },
   { id: 'd2b979c8e1b1eee392c537df5805fa5ddbb76d931d25ec481160f253fb69c5b4', pubkey: 'bf75fb15a742c2caab7d17cb3edf9e77032dc925244875b245410adc29f95ed7', content: 'Just published my first android app to the @Zapstore what a pleasant experience. This is the way all App stores should be. Thank you @franzap ', createdAt: 1765237860 },
   { id: '211acb13a90119db53b8f0aa5a31331ba4eaf0caebeb4ae5228ece47ea82278d', pubkey: 'd986b8a48cef4950fc62f7dc2e0d277ca505757b5aa73f0959b20659e71f7cac', content: 'Zapstore is awesome. Take care of yourself. 💜', createdAt: 1761858608 },
@@ -41,11 +52,12 @@ export interface Voice {
   href: string;
 }
 
-export function voicePosts(): Voice[] {
-  const profiles = loadProfiles([...new Set(POSTS.map((post) => post.pubkey))]);
-  return POSTS.flatMap((post) => {
+export async function voicePosts(): Promise<Voice[]> {
+  const posts = [...POSTS, ...gatheredNotes()];
+  const profiles = await loadProfiles([...new Set(posts.map((post) => post.pubkey))]);
+  return posts.flatMap((post) => {
     const profile = profiles.get(post.pubkey);
-    const name = profile?.name || KNOWN_NAMES[post.id] || '';
+    const name = profile?.name || post.name || KNOWN_NAMES[post.id] || '';
     if (!name) return [];
     const date = new Date(post.createdAt * 1000);
     return [{
@@ -60,17 +72,38 @@ export function voicePosts(): Voice[] {
   });
 }
 
-function loadProfiles(pubkeys: string[]): Map<string, { name: string; picture: string }> {
+function gatheredNotes(): Note[] {
+  const raw: unknown = JSON.parse(readFileSync(new URL('./voices.json', import.meta.url), 'utf8'));
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap(note);
+}
+
+function note(row: unknown): Note[] {
+  if (!row || typeof row !== 'object') return [];
+  const id = text(row, 'id');
+  const pubkey = text(row, 'pubkey');
+  const content = text(row, 'content');
+  const createdAt = Reflect.get(row, 'createdAt');
+  if (!id || !pubkey || !content || typeof createdAt !== 'number') return [];
+  return [{ id, pubkey, content, createdAt, name: text(row, 'name') }];
+}
+
+function text(row: object, key: string): string {
+  const value = Reflect.get(row, key);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+async function loadProfiles(pubkeys: string[]): Promise<Map<string, { name: string; picture: string }>> {
   const found = new Map<string, { name: string; picture: string }>();
+  const events = await profileEvents(pubkeys);
   for (const pubkey of pubkeys) {
-    const event = profileEvent(pubkey);
-    if (!event || found.has(pubkey)) continue;
-    found.set(pubkey, readProfile(event.content));
+    const event = events.get(pubkey.toLowerCase());
+    if (event) found.set(pubkey, readProfile(pubkey, event.content));
   }
   return found;
 }
 
-function readProfile(content: string): { name: string; picture: string } {
+function readProfile(pubkey: string, content: string): { name: string; picture: string } {
   let data: unknown;
   try {
     data = JSON.parse(content);
@@ -84,6 +117,6 @@ function readProfile(content: string): { name: string; picture: string } {
   };
   return {
     name: field('display_name') || field('displayName') || field('name'),
-    picture: httpsOnly(field('picture')),
+    picture: avatarSrc(pubkey, httpsOnly(field('picture'))),
   };
 }

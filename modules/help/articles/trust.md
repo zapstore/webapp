@@ -16,7 +16,7 @@ The listing can come from the developer or from the Zapstore indexer. Either way
 
 ## Indexed and claimed listings
 
-The indexer follows public release sources and publishes listings for apps whose developers haven't shown up yet. A developer can claim that listing. A claim is free. It gives them the metadata, their own releases, analytics, and zaps, and it proves they hold the signing key.
+The indexer follows public release sources and publishes listings for apps whose developers haven't shown up yet. A developer can claim that listing. A claim is free. It gives them the metadata, their own releases, and zaps to the pubkey on that proof, and it proves they hold the signing key.
 
 ## What the relay refuses
 

@@ -2,14 +2,19 @@ import { httpsOnly, readTags, tagValue, tagValues } from '#modules/apps/tags.ts'
 import type { ReleaseFacts } from '#modules/apps/types.ts';
 
 const ANDROID: Record<string, string> = {
+  '19': '4.4',
   '21': '5.0',
+  '22': '5.1',
   '23': '6.0',
   '24': '7.0',
+  '25': '7.1',
   '26': '8.0',
+  '27': '8.1',
   '28': '9',
   '29': '10',
   '30': '11',
   '31': '12',
+  '32': '12L',
   '33': '13',
   '34': '14',
   '35': '15',

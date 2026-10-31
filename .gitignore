@@ -62,6 +62,10 @@ coverage/
 # catalog filled by bundle import
 data/
 
+# deploy tree and the ./webapp symlink make creates
+.dist/
+/webapp
+
 _old/
 
 SPEC.md

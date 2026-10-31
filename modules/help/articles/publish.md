@@ -19,10 +19,10 @@ Or download a binary from the [zsp releases page](https://github.com/zapstore/zs
 ## Publish without the wizard
 
 ```bash
-zsp publish -r github.com/your-org/your-app
+zsp publish
 ```
 
-Flags and advanced use are in the [`zsp` README](https://github.com/zapstore/zsp).
+That reads `zapstore.yaml`. A local APK is `release_source` in that file. Flags and advanced use are in the [`zsp` README](https://github.com/zapstore/zsp).
 
 ## Where the APK comes from
 
@@ -87,6 +87,16 @@ On the first publish, `zsp` asks you to link the APK signing certificate to your
 
 Your publishing key signs the listing. It does not replace the APK certificate.
 
+### Claim with your best key
+
+Link the certificate to the Nostr key people already know you by: the one with your follows, your reputation, and your Lightning address. Don't make a new key just for publishing.
+
+- The relay checks that key's web of trust score. A key with a history usually passes, so publishing needs nothing else. A new key usually does not, and then it pays a one-time fee to be whitelisted.
+- Zaps for your app go to the key on the proof. Lightning is that key's profile `lud16`. A listing has no zap field, and a delegate key receives nothing.
+- People who follow you see your app under the name they recognise.
+
+For CI or a build machine, keep that key off the machine and give the machine a delegate of it instead (see below).
+
 ## How you sign
 
 Set `SIGN_WITH` before `zsp publish`.
@@ -100,4 +110,4 @@ Set `SIGN_WITH` before `zsp publish`.
 
 In CI, store a remote-signer URL as a secret. Don't put a raw key in the environment on a shared machine. It can leak through process listings and shell history.
 
-For CI, a delegate key can publish the release without authority over the APK itself.
+For CI, a delegate key can publish the release without authority over the APK itself. Create the delegate from the key on your proof, so trust and zaps still follow that key.

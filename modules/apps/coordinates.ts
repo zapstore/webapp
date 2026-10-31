@@ -16,12 +16,15 @@ export interface AssetCertificate {
   date: number;
 }
 
+/** Zapstore's publishing key until the catalog key rotates. */
+export const zapstorePubkey = '78ce6faa72264387284e647ba6938995735ec8c7d5c5a65737e55130f026307d';
+
 /**
- * Addresses for one app. At most three: the catalog key, the latest listing
- * signer, and the delegate or else the C1 owner. Repeats are dropped.
+ * Addresses for comments, zaps, and reports. The catalog key, the kind 32267
+ * signer when it differs, and the pre-rotation Zapstore key when it differs.
  * See product/specs/catalog.md, Comments, zaps, and reports.
  */
-export function appCoordinates(catalogPubkey: string, ident: string, pubkeys: string[]): string[] {
+export function appCoordinates(catalogPubkey: string, ident: string, listingPubkey: string): string[] {
   const seen = new Set<string>();
   const coordinates: string[] = [];
   const add = (pubkey: string) => {
@@ -31,29 +34,29 @@ export function appCoordinates(catalogPubkey: string, ident: string, pubkeys: st
     coordinates.push(`32267:${key}:${ident}`);
   };
   add(catalogPubkey);
-  for (const pubkey of pubkeys) add(pubkey);
+  add(listingPubkey);
+  add(zapstorePubkey);
   return coordinates;
 }
 
 /**
- * The pubkey a client queries for the active proof: its delegate when that
- * tag is a pubkey, otherwise the proof owner. Newest active proof wins; a
- * tie keeps the lowest event id. A revocation or an expiry at or before now
- * is inactive.
+ * The active C1 proof: the newest proof that is not revoked and has not
+ * expired, a tie keeping the lowest event id. Its pubkey receives zaps; a
+ * delegation tag is not a recipient. Null when none is active.
  */
-export function referencePubkey(proofs: ProofCandidate[], now: number): string {
+export function activeProof(proofs: ProofCandidate[], now: number): ProofCandidate | null {
   const active = proofs.filter((proof) => {
     if (proof.tags.some((tag) => Array.isArray(tag) && tag[0] === 'revoked')) return false;
     const expiry = Number(tagValue(proof.tags, 'expiry'));
-    return Number.isFinite(expiry) && expiry > now;
+    return Number.isFinite(expiry) && expiry > now && PUBKEY.test(proof.pubkey.trim().toLowerCase());
   });
   active.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const best = active[0];
-  if (!best) return '';
-  const delegate = tagValue(best.tags, 'delegation').trim().toLowerCase();
-  if (PUBKEY.test(delegate)) return delegate;
-  const owner = best.pubkey.trim().toLowerCase();
-  return PUBKEY.test(owner) ? owner : '';
+  return active[0] ?? null;
+}
+
+/** The pubkey of the active C1 proof, or ''. */
+export function proofOwner(proofs: ProofCandidate[], now: number): string {
+  return activeProof(proofs, now)?.pubkey.trim().toLowerCase() ?? '';
 }
 
 /**

@@ -16,6 +16,11 @@ export function catalogPubkey(env: NodeJS.ProcessEnv = process.env): string {
   return key;
 }
 
+/** The catalog key. Its stacks lead the Apps and Stacks pages. */
+export function catalogStackPubkey(env: NodeJS.ProcessEnv = process.env): string {
+  return catalogPubkey(env);
+}
+
 /** Reads `CATALOG_PUBKEY` from `.env`. An empty process value would hide the file. */
 function readEnvFile(env: NodeJS.ProcessEnv): string {
   Reflect.deleteProperty(env, 'CATALOG_PUBKEY');

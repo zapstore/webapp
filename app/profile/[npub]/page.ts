@@ -1,0 +1,88 @@
+import { html, notFound, redirect, unsafeHTML } from '@webjsdev/core';
+import type { PageProps } from '@webjsdev/core';
+import { avatar } from '#lib/utils/avatar.ts';
+import { icon } from '#lib/utils/icons.ts';
+import { nprofileKey } from '#lib/utils/naddr.ts';
+import { npubEncode, pubkeyFrom } from '#lib/utils/npub.ts';
+import { CONTAINER, appRow } from '#lib/utils/ui.ts';
+import { stackItem } from '#modules/apps/utils/ui/browse.ts';
+import '#modules/admin/components/profile-extras.ts';
+import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
+import { richHtml } from '../../../modules/apps/queries/rich-text.server.ts';
+import { profilePage } from '#modules/profile/queries/profile-page.server.ts';
+
+const ABOUT = 'max-w-[680px] text-body leading-[1.6] text-text-2 [overflow-wrap:anywhere]';
+
+/** The about, clipped behind Show more once it runs past about ten lines. */
+function aboutBlock(rendered: string, plain: string) {
+  if (!rendered) return '';
+  const long = plain.length > 500 || (plain.match(/\n/g) ?? []).length > 6;
+  if (!long) return html`<div class="mt-5 ${ABOUT}">${unsafeHTML(rendered)}</div>`;
+  return html`
+    <input type="checkbox" id="profile-about" class="see-more sr-only">
+    <div class="see-more-body mt-5 ${ABOUT}">${unsafeHTML(rendered)}</div>
+    <label for="profile-about" class="mt-3 inline-block cursor-pointer text-body-sm font-medium text-action-text hover:text-text"><span class="more">Show more</span><span class="less">Show less</span></label>
+  `;
+}
+
+/** An `npub`, hex, or `nprofile`. Anything but the `npub` goes to the `npub`. */
+function keyOf(raw: string): string {
+  const pubkey = pubkeyFrom(raw) || nprofileKey(raw);
+  if (!pubkey) throw notFound();
+  if (raw !== npubEncode(pubkey)) throw redirect(`/profile/${npubEncode(pubkey)}`);
+  return pubkey;
+}
+
+export async function generateMetadata({ params }: PageProps<'/profile/[npub]'>) {
+  const pubkey = pubkeyFrom(params.npub) || nprofileKey(params.npub);
+  if (!pubkey) return { title: 'Profile — Zapstore' };
+  const p = await profilePage(pubkey);
+  return {
+    title: `${p.name} — Zapstore`,
+    description: p.apps.length ? `${p.apps.length} app${p.apps.length === 1 ? '' : 's'} by ${p.name} on Zapstore.` : `${p.name} on Zapstore.`,
+    ...(p.apps.length === 0 && { robots: { index: false, follow: true } }),
+    cacheControl: CATALOG_CACHE_CONTROL,
+  };
+}
+
+export default async function ProfileRoute({ params }: PageProps<'/profile/[npub]'>) {
+  const pubkey = keyOf(params.npub);
+  const p = await profilePage(pubkey);
+  const [about] = await richHtml([p.about]);
+  return html`
+    <main id="main" class="flex-1">
+      <section class="${CONTAINER} pt-4 pb-8 md:pt-6">
+        <div class="flex items-start gap-5">
+          ${avatar(p.hasName ? p.name : '', p.picture, 72)}
+          <div class="min-w-0 flex-1">
+            <h1 class="truncate text-title-1">${p.name}</h1>
+            <p class="mt-1.5 break-all text-body-sm leading-[1.45] text-text-2">${p.npub}</p>
+            ${p.nip05 || p.website ? html`
+              <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-text-2">
+                ${p.nip05 ? html`<span class="break-all">${p.nip05.replace(/^_@/, '')}</span>` : ''}
+                ${p.website ? html`<a href=${p.website} rel="noopener noreferrer nofollow" target="_blank" class="inline-flex items-center gap-1 break-all text-action-text hover:underline">${p.website.replace(/^https?:\/\//, '')}${icon('external', 'size-3.5')}</a>` : ''}
+              </p>
+            ` : ''}
+          </div>
+        </div>
+        ${aboutBlock(about, p.about)}
+      </section>
+
+      <section class="${CONTAINER} ${p.stacks.length ? 'pb-10' : 'pb-16'}" aria-labelledby="profile-apps">
+        <h2 id="profile-apps" class="mb-3 text-title-4">Apps <span class="text-text-3 tabular-nums">${p.apps.length}</span></h2>
+        ${p.apps.length
+          ? html`<ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">${p.apps.map((app) => appRow(app))}</ul>`
+          : html`<p class="rounded-md bg-surface-1 px-4 py-3.5 text-body-sm text-text-2">No apps in the Zapstore catalog from this key.</p>`}
+      </section>
+      ${p.stacks.length ? html`
+        <section class="${CONTAINER} pb-16" aria-labelledby="profile-stacks">
+          <h2 id="profile-stacks" class="mb-3 text-title-4">Stacks <span class="text-text-3 tabular-nums">${p.stacks.length}</span></h2>
+          <ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">
+            ${p.stacks.map((stack) => html`<li data-key=${stack.eventId}>${stackItem(stack, false)}</li>`)}
+          </ul>
+        </section>
+      ` : ''}
+      <profile-extras pubkey=${pubkey}></profile-extras>
+    </main>
+  `;
+}

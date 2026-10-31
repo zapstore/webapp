@@ -1,92 +1,141 @@
-import { html } from '@webjsdev/core';
+import { html, redirect } from '@webjsdev/core';
 import type { PageProps } from '@webjsdev/core';
 import { icon } from '#lib/utils/icons.ts';
-import { CONTAINER, appTile, buttonClass } from '#lib/utils/ui.ts';
-import { listApps, topCategories } from '../../modules/apps/queries/list-apps.server.ts';
-import type { Category, SearchHit } from '#modules/apps/types.ts';
-
-export const revalidate = 300;
+import { jumpTo } from '#lib/utils/naddr.ts';
+import { CONTAINER, appRow, buttonClass } from '#lib/utils/ui.ts';
+import { activitySeed } from '../../modules/apps/queries/activity.server.ts';
+import { listApps } from '../../modules/apps/queries/list-apps.server.ts';
+import { searchPeople } from '../../modules/apps/queries/people.server.ts';
+import { searchApps } from '../../modules/apps/queries/search-apps.server.ts';
+import { communityShelf, searchStacks, type Shelf } from '../../modules/apps/queries/stacks.server.ts';
+import { seeAllStacks, stackItem } from '#modules/apps/utils/ui/browse.ts';
+import { factsOf, pageNav, peopleResults, queryOf, searchPanel, searchResults, showsApps, stackMatches, tagResults } from '#modules/apps/utils/ui/search.ts';
+import type { AppList } from '#modules/apps/types.ts';
+import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
+import '#modules/apps/components/activity-feed.ts';
 
 export function generateMetadata({ searchParams }: PageProps<'/apps'>) {
-  const category = paramOf(searchParams.category);
+  const tag = tagOf(searchParams);
+  const q = queryOf(searchParams.q);
   return {
-    title: category ? `${labelOf(category)} apps for Android — Zapstore` : 'Apps for Android — Zapstore',
+    title: q ? `${q} — Zapstore search` : tag ? `${tag} apps for Android — Zapstore` : 'Apps for Android — Zapstore',
     description: 'Browse every app in the Zapstore catalog, each with the certificate history behind it.',
+    cacheControl: CATALOG_CACHE_CONTROL,
   };
 }
 
 export default async function AppsPage({ searchParams }: PageProps<'/apps'>) {
-  const category = paramOf(searchParams.category);
-  const page = Math.max(1, Number.parseInt(paramOf(searchParams.page), 10) || 1);
-  const [list, categories] = await Promise.all([listApps(category, page), topCategories(16)]);
+  // A pasted npub, naddr, or link to our own stacks and apps is an address, not a search.
+  const jump = jumpTo(paramOf(searchParams.q));
+  if (jump) redirect(jump);
+  const tag = tagOf(searchParams);
+  const from = paramOf(searchParams.from);
+  const back = paramOf(searchParams.before);
+  const shelfPage = Number(paramOf(searchParams.stacks)) || 1;
+  const q = queryOf(searchParams.q);
+  const page = Math.max(1, Math.min(50, Math.floor(Number(paramOf(searchParams.p))) || 1));
+  const state = { q, added: factsOf(searchParams.f), removed: factsOf(searchParams.x), page };
+  // A tag filters like a search: its apps lead, and the stacks, latest releases and activity follow. Its cursors page the tagged apps.
+  const [list, tagged, shelf, recent, found, people, matched] = await Promise.all([
+    tag ? listApps('', '') : listApps('', from, back),
+    tag ? listApps(tag, from, back) : null,
+    // A search shows the stacks that match it, not the shelf.
+    q ? { stacks: [], page: 1, last: true, pages: 1 } as Shelf : communityShelf(shelfPage).catch((): Shelf => ({ stacks: [], page: 1, last: true, pages: 1 })),
+    activitySeed().catch(() => ({ catalog: '', stacks: [] })),
+    q ? searchApps(q, state.added, state.removed, undefined, page) : null,
+    q && page === 1 ? searchPeople(q).catch(() => []) : [],
+    q && page === 1 ? searchStacks(q).catch(() => []) : [],
+  ]);
+  // A type with no results is not drawn. When none has any, the page says so once.
+  const appsShown = found !== null && showsApps(state, found);
+  const nothing = found !== null && !appsShown && people.length === 0 && matched.length === 0;
 
   return html`
     <main id="main" class="flex-1">
-      <section class="${CONTAINER} pt-10 pb-8 md:pt-14">
-        <h1 class="text-headline font-semibold">${category ? html`<span class="capitalize">${labelOf(category)}</span> apps` : 'Apps'}</h1>
-        <p class="mt-3 text-lg text-text-2 tabular-nums">${list.total.toLocaleString('en-US')} apps, newest releases first.</p>
-        <form action="/search" role="search" class="mt-7 flex h-12 max-w-[560px] items-center gap-2.5 rounded-control border border-line-strong bg-surface-1 px-3.5 text-text-3 transition-colors duration-140 focus-within:border-action-text focus-within:bg-surface-2">
-          ${icon('search', 'size-5')}
-          <label for="apps-search" class="sr-only">Search for apps and stacks</label>
-          <input id="apps-search" name="q" type="search" placeholder="Search by name or what it does" autocomplete="off" class="min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none placeholder:text-text-3">
-        </form>
-        ${chips(categories, category)}
+      <section class=${CONTAINER}>
+        <h1 class="sr-only">${q ? `Apps matching ${q}` : tag ? `${tag} apps` : 'Apps'}</h1>
       </section>
 
-      <section class="${CONTAINER} pb-20" aria-label="App list">
-        ${list.apps.length
-          ? html`<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${list.apps.map(card)}</ul>`
-          : html`<p class="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center text-text-2">No apps on this page. <a href="/apps" class="text-action-text underline underline-offset-3">See all apps</a></p>`}
-        ${pager(list.page, list.pages, category)}
-      </section>
+      <div>
+        ${found ? searchPanel(q, nothing, html`${appsShown ? searchResults(state, found) : ''}${stackMatches(matched)}${peopleResults(people)}`) : ''}
+        ${tagged ? tagResults(tag, tagged, pager(tagged, searchParams)) : ''}
+        ${shelf.stacks.length ? stackShelf(shelf, !found && !tagged, searchParams) : ''}
+        <div class="${CONTAINER} ${found || tagged || shelf.stacks.length ? 'pt-10' : 'pt-4 md:pt-6'} pb-14">
+          <webjs-frame id="releases">
+            <section aria-label="Latest releases">
+              <div class="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <h2 class="text-title-2">Latest releases</h2>
+                ${tag ? '' : pager(list, searchParams)}
+              </div>
+              ${list.apps.length
+                ? html`<ul class="mt-3 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">${list.apps.map((app) => appRow(app))}</ul>`
+                : html`<p class="mt-3 rounded-md bg-surface-1 px-4 py-3.5 text-body-sm text-text-2">No apps on this page. <a href="/apps" class="text-action-text underline underline-offset-3">See all apps</a></p>`}
+            </section>
+          </webjs-frame>
+        </div>
+        <section class="${CONTAINER} pb-20" aria-labelledby="activity-heading">
+          <h2 id="activity-heading" class="text-title-2">Activity</h2>
+          <activity-feed catalog=${recent.catalog} stacks=${JSON.stringify(recent.stacks)} class="block"></activity-feed>
+        </section>
+      </div>
     </main>
   `;
 }
 
-function chips(categories: Category[], active: string) {
-  const chip = 'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium capitalize transition-colors duration-140';
-  const on = `${chip} bg-text text-canvas`;
-  const off = `${chip} bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text`;
+/** The catalog key's stacks in a rotating order, eight slots to a page. The arrows swap only this frame; See all takes the last slot. */
+function stackShelf(shelf: Shelf, first: boolean, params: PageProps<'/apps'>['searchParams']) {
+  const href = (page: number) => `/apps?${new URLSearchParams({ ...kept(params, 'stacks'), ...(page > 1 ? { stacks: String(page) } : {}) })}`;
+  const ARROW = 'size-10 !px-0 md:size-8';
+  const off = 'pointer-events-none opacity-40';
+  const arrow = (target: number, name: 'chevron-left' | 'chevron-right', label: string, rel: string) => target >= 1 && target <= shelf.pages
+    ? html`<a href=${href(target)} class="${buttonClass('outline', 'sm', ARROW)}" rel=${rel} aria-label=${label} data-prefetch="none">${icon(name, 'size-4')}</a>`
+    : html`<span class="${buttonClass('outline', 'sm', `${ARROW} ${off}`)}" aria-disabled="true" aria-label=${label}>${icon(name, 'size-4')}</span>`;
   return html`
-    <nav aria-label="Categories" class="-mx-5 mt-8 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
-      <a href="/apps" class=${active ? off : on} aria-current=${active ? 'false' : 'page'}>All</a>
-      ${[...categories.filter((c) => c.slug === active), ...categories.filter((c) => c.slug !== active)].map((c) => html`
-        <a href=${`/apps?category=${encodeURIComponent(c.slug)}`} class=${c.slug === active ? on : off} aria-current=${c.slug === active ? 'page' : 'false'}>
-          ${labelOf(c.slug)}<span class="text-xs opacity-60 tabular-nums">${c.count}</span>
-        </a>
-      `)}
-    </nav>
+    <section class="${CONTAINER} ${first ? 'pt-4 md:pt-6' : 'pt-8 md:pt-10'}" aria-labelledby="stacks-heading">
+      <webjs-frame id="stacks">
+        <div class="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id="stacks-heading" class="text-title-2">Stacks</h2>
+          ${shelf.pages > 1 ? html`
+            <nav class="flex items-center gap-2" aria-label="Stacks pages">
+              ${arrow(shelf.page - 1, 'chevron-left', 'Previous stacks', 'prev')}
+              ${arrow(shelf.page + 1, 'chevron-right', 'More stacks', 'next')}
+            </nav>
+          ` : ''}
+        </div>
+        <ul class="-mx-5 mt-3 flex gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-x-8 md:overflow-visible md:px-0 lg:grid-cols-4 lg:gap-x-6 [&::-webkit-scrollbar]:hidden">
+          ${shelf.stacks.map((stack) => html`<li data-key=${stack.eventId} class="w-[85%] shrink-0 md:w-auto">${stackItem(stack, false, true)}</li>`)}
+          ${shelf.last ? html`<li data-key="see-all" class="w-[85%] shrink-0 md:w-auto">${seeAllStacks()}</li>` : ''}
+        </ul>
+      </webjs-frame>
+    </section>
   `;
 }
 
-function card(app: SearchHit) {
-  return html`
-    <li class="min-w-0">
-      <a href=${`/apps/${encodeURIComponent(app.ident)}`} class="flex h-full items-center gap-4 rounded-xl border border-line bg-surface-1 p-4 transition-colors duration-140 hover:border-line-strong hover:bg-surface-2">
-        ${appTile(app, 56)}
-        <span class="min-w-0">
-          <b class="block truncate font-semibold tracking-[-0.01em]">${app.name}</b>
-          <small class="mt-0.5 line-clamp-2 text-sm leading-[1.4] text-text-2">${app.summary}</small>
-        </span>
-      </a>
-    </li>
-  `;
+/** The query the page was asked with, minus the cursor named, so one pager keeps the other's place. */
+function kept(params: PageProps<'/apps'>['searchParams'], drop: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ['tag', 'q', 'f', 'x', 'p', 'from', 'before', 'stacks']) {
+    const value = paramOf(params[key]);
+    if (value && key !== drop) out[key] = value;
+  }
+  return out;
 }
 
-function pager(page: number, pages: number, category: string) {
-  if (pages <= 1) return '';
-  const href = (n: number) => `/apps?${new URLSearchParams({ ...(category ? { category } : {}), page: String(n) })}`;
-  return html`
-    <nav class="mt-10 flex items-center justify-between gap-4" aria-label="Pages">
-      ${page > 1 ? html`<a href=${href(page - 1)} class=${buttonClass('outline', 'md')} rel="prev">${icon('chevron-left', 'size-4')}Previous</a>` : html`<span></span>`}
-      <span class="text-sm text-text-3 tabular-nums">Page ${page} of ${pages}</span>
-      ${page < pages ? html`<a href=${href(page + 1)} class=${buttonClass('outline', 'md')} rel="next">Next${icon('chevron-right', 'size-4')}</a>` : html`<span></span>`}
-    </nav>
-  `;
+/** `?tag=`, and `?category=` from links made before the rename. */
+function tagOf(searchParams: PageProps<'/apps'>['searchParams']): string {
+  return (paramOf(searchParams.tag) || paramOf(searchParams.category)).toLowerCase();
 }
 
-function labelOf(slug: string): string {
-  return slug.replace(/-/g, ' ');
+/** Newer and Older for a page of listings. Each swaps only its own frame, so the rest of the page keeps its place. */
+function pager(list: AppList, params: PageProps<'/apps'>['searchParams']) {
+  const base = kept(params, 'from');
+  delete base['before'];
+  const href = (key: 'from' | 'before', cursor: string) => `/apps?${new URLSearchParams({ ...base, [key]: cursor })}`;
+  const newest = `/apps${Object.keys(base).length ? `?${new URLSearchParams(base)}` : ''}`;
+  return pageNav(
+    list.first ? null : list.prev ? href('before', list.prev) : newest,
+    list.next ? href('from', list.next) : null,
+  );
 }
 
 function paramOf(value: string | string[] | undefined): string {

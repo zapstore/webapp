@@ -1,33 +1,41 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appCoordinates, certificateHash, referencePubkey } from '../../modules/apps/coordinates.ts';
+import { appCoordinates, certificateHash, proofOwner, zapstorePubkey } from '../../modules/apps/coordinates.ts';
 
 const owner = 'a'.repeat(64);
 const delegate = 'b'.repeat(64);
 const signer = 'd'.repeat(64);
 const catalog = '1'.repeat(64);
 
-test('at most the catalog key, the latest signer, and the delegate or owner', () => {
-  assert.deepEqual(appCoordinates(catalog, 'com.example.app', [signer, delegate, signer, catalog]), [
+test('catalog, listing signer, and the pre-rotation Zapstore key', () => {
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', signer), [
     `32267:${catalog}:com.example.app`,
     `32267:${signer}:com.example.app`,
-    `32267:${delegate}:com.example.app`,
+    `32267:${zapstorePubkey}:com.example.app`,
   ]);
-  assert.deepEqual(appCoordinates(catalog, 'com.example.app', [catalog, 'not-a-key']), [
+  assert.deepEqual(appCoordinates(zapstorePubkey, 'com.example.app', zapstorePubkey), [
+    `32267:${zapstorePubkey}:com.example.app`,
+  ]);
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', catalog), [
     `32267:${catalog}:com.example.app`,
+    `32267:${zapstorePubkey}:com.example.app`,
+  ]);
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', 'not-a-key'), [
+    `32267:${catalog}:com.example.app`,
+    `32267:${zapstorePubkey}:com.example.app`,
   ]);
 });
 
-test('the proof key is the delegate, or the owner when there is no delegate', () => {
+test('the zap recipient is the proof pubkey, not its delegate', () => {
   const older = { id: '1'.repeat(64), pubkey: 'c'.repeat(64), createdAt: 10, tags: [['expiry', '100'], ['delegation', 'e'.repeat(64)]] };
   const revoked = { id: '2'.repeat(64), pubkey: owner, createdAt: 40, tags: [['expiry', '100'], ['revoked', 'gone'], ['delegation', delegate]] };
   const current = { id: '4'.repeat(64), pubkey: owner, createdAt: 30, tags: [['expiry', '100'], ['delegation', delegate]] };
   const tied = { id: '3'.repeat(64), pubkey: 'f'.repeat(64), createdAt: 30, tags: [['expiry', '100']] };
-  assert.equal(referencePubkey([older, revoked, current, tied], 50), tied.pubkey);
-  assert.equal(referencePubkey([current], 50), delegate);
-  assert.equal(referencePubkey([{ id: '5'.repeat(64), pubkey: owner, createdAt: 30, tags: [['expiry', '100']] }], 50), owner);
-  assert.equal(referencePubkey([current], 100), '');
+  assert.equal(proofOwner([older, revoked, current, tied], 50), tied.pubkey);
+  assert.equal(proofOwner([current], 50), owner);
+  assert.equal(proofOwner([{ id: '5'.repeat(64), pubkey: owner, createdAt: 30, tags: [['expiry', '100']] }], 50), owner);
+  assert.equal(proofOwner([current], 100), '');
 });
 
 test('the indexer certificate wins, otherwise the earliest asset', () => {
