@@ -9,7 +9,7 @@ import { tagValue, tagValues } from '#modules/apps/tags.ts';
 import { appOfCoordinate } from '#modules/apps/activity.ts';
 import type { SearchHit, StackCard } from '#modules/apps/types.ts';
 import { plainLead } from '#modules/apps/parse.ts';
-import { catalogStackPubkey } from '#modules/apps/catalog.server.ts';
+import { catalogPubkey, catalogStackPubkey } from '#modules/apps/catalog.server.ts';
 
 const SHELF = 20;
 /** Stacks on one page of the Apps shelf: two rows of four. */
@@ -214,6 +214,8 @@ export async function stacksOf(coordinates: string[]): Promise<StackCard[]> {
 export interface StackPage {
   stack: StackCard;
   apps: SearchHit[];
+  /** The catalog key the page's activity feed asks about. Empty when it is not configured. */
+  catalog: string;
 }
 
 /** One stack and every app in it the catalog shows, in the stack's order. Null when there is no such stack. */
@@ -222,10 +224,21 @@ export async function stackPage(pubkey: string, identifier: string): Promise<Sta
   if (!event) return null;
   const stack = isPrivate(event) ? await privateCard(event) : (await cardsOf([event]))[0];
   if (!stack) return null;
-  if (stack.private) return { stack, apps: [] };
+  const catalog = catalogKey();
+  if (stack.private) return { stack, apps: [], catalog };
   const rows = await listingsById(appIds(event));
   return {
     stack,
     apps: rows.map((row) => ({ ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content) })),
+    catalog,
   };
+}
+
+/** The catalog key, or '' when the site has none configured. */
+function catalogKey(): string {
+  try {
+    return catalogPubkey();
+  } catch {
+    return '';
+  }
 }

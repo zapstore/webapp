@@ -8,7 +8,7 @@ import { listApps } from '../../modules/apps/queries/list-apps.server.ts';
 import { searchPeople } from '../../modules/apps/queries/people.server.ts';
 import { searchApps } from '../../modules/apps/queries/search-apps.server.ts';
 import { communityShelf, searchStacks, type Shelf } from '../../modules/apps/queries/stacks.server.ts';
-import { seeAllStacks, stackItem } from '#modules/apps/utils/ui/browse.ts';
+import { seeAllStacks, STACK_CARD, stackItem } from '#modules/apps/utils/ui/browse.ts';
 import { factsOf, pageNav, peopleResults, queryOf, searchPanel, searchResults, showsApps, stackMatches, tagResults } from '#modules/apps/utils/ui/search.ts';
 import type { AppList } from '#modules/apps/types.ts';
 import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
@@ -103,8 +103,8 @@ function stackShelf(shelf: Shelf, first: boolean, params: PageProps<'/apps'>['se
           ` : ''}
         </div>
         <ul class="-mx-5 mt-3 flex gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-x-8 md:overflow-visible md:px-0 lg:grid-cols-4 lg:gap-x-6 [&::-webkit-scrollbar]:hidden">
-          ${shelf.stacks.map((stack) => html`<li data-key=${stack.eventId} class="w-[85%] shrink-0 md:w-auto">${stackItem(stack, false, true)}</li>`)}
-          ${shelf.last ? html`<li data-key="see-all" class="w-[85%] shrink-0 md:w-auto">${seeAllStacks()}</li>` : ''}
+          ${shelf.stacks.map((stack) => html`<li data-key=${stack.eventId} class=${STACK_CARD}>${stackItem(stack, false, true)}</li>`)}
+          ${shelf.last ? html`<li data-key="see-all" class=${STACK_CARD}>${seeAllStacks()}</li>` : ''}
         </ul>
       </webjs-frame>
     </section>

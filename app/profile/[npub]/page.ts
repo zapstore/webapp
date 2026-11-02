@@ -7,6 +7,8 @@ import { npubEncode, pubkeyFrom } from '#lib/utils/npub.ts';
 import { CONTAINER, appRow } from '#lib/utils/ui.ts';
 import { stackItem } from '#modules/apps/utils/ui/browse.ts';
 import '#modules/admin/components/profile-extras.ts';
+import '#modules/apps/components/activity-feed.ts';
+import { activitySeed } from '#modules/apps/queries/activity.server.ts';
 import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
 import { richHtml } from '../../../modules/apps/queries/rich-text.server.ts';
 import { profilePage } from '#modules/profile/queries/profile-page.server.ts';
@@ -48,7 +50,10 @@ export async function generateMetadata({ params }: PageProps<'/profile/[npub]'>)
 export default async function ProfileRoute({ params }: PageProps<'/profile/[npub]'>) {
   const pubkey = keyOf(params.npub);
   const p = await profilePage(pubkey);
-  const [about] = await richHtml([p.about]);
+  const [[about], seed] = await Promise.all([
+    richHtml([p.about]),
+    activitySeed().catch(() => ({ catalog: '', stacks: [] })),
+  ]);
   return html`
     <main id="main" class="flex-1">
       <section class="${CONTAINER} pt-4 pb-8 md:pt-6">
@@ -68,20 +73,24 @@ export default async function ProfileRoute({ params }: PageProps<'/profile/[npub
         ${aboutBlock(about, p.about)}
       </section>
 
-      <section class="${CONTAINER} ${p.stacks.length ? 'pb-10' : 'pb-16'}" aria-labelledby="profile-apps">
-        <h2 id="profile-apps" class="mb-3 text-title-4">Apps <span class="text-text-3 tabular-nums">${p.apps.length}</span></h2>
-        ${p.apps.length
-          ? html`<ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">${p.apps.map((app) => appRow(app))}</ul>`
-          : html`<p class="rounded-md bg-surface-1 px-4 py-3.5 text-body-sm text-text-2">No apps in the Zapstore catalog from this key.</p>`}
-      </section>
+      ${p.apps.length ? html`
+        <section class="${CONTAINER} pb-10" aria-labelledby="profile-apps">
+          <h2 id="profile-apps" class="mb-3 text-title-4">Apps <span class="text-text-3 tabular-nums">${p.apps.length}</span></h2>
+          <ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">${p.apps.map((app) => appRow(app))}</ul>
+        </section>
+      ` : ''}
       ${p.stacks.length ? html`
-        <section class="${CONTAINER} pb-16" aria-labelledby="profile-stacks">
+        <section class="${CONTAINER} pb-10" aria-labelledby="profile-stacks">
           <h2 id="profile-stacks" class="mb-3 text-title-4">Stacks <span class="text-text-3 tabular-nums">${p.stacks.length}</span></h2>
           <ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">
             ${p.stacks.map((stack) => html`<li data-key=${stack.eventId}>${stackItem(stack, false)}</li>`)}
           </ul>
         </section>
       ` : ''}
+      <section class="${CONTAINER} pb-20" aria-labelledby="activity-heading">
+        <h2 id="activity-heading" class="text-title-2">Activity</h2>
+        <activity-feed catalog=${seed.catalog} author=${pubkey} class="block"></activity-feed>
+      </section>
       <profile-extras pubkey=${pubkey}></profile-extras>
     </main>
   `;

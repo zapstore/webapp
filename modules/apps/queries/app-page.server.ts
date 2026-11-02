@@ -61,7 +61,7 @@ function social(ident: string, signer: string, owner: string): AppPage['social']
   const recipients = [...new Set([catalog, signer, owner, zapstorePubkey].map((key) => key.trim().toLowerCase()).filter(Boolean))];
   // Whose relay lists to read: the catalog key, and the C1 proof author or else the listing signer.
   const lists = [...new Set([catalog, owner || signer].map((key) => key.trim().toLowerCase()).filter(Boolean))];
-  return { coordinates: appCoordinates(catalog, ident, signer), lists, recipients };
+  return { coordinates: appCoordinates(catalog, ident, signer, owner), lists, recipients };
 }
 
 async function publisher(cert: string): Promise<Publisher | null> {

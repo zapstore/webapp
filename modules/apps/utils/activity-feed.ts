@@ -43,6 +43,10 @@ export interface FeedSource {
   catalog: string;
   /** Stacks their curators published or changed, which the site hands over. They are not comments or zaps. */
   stacks: ActivityItem[];
+  /** When set, only this key's comments and zaps. */
+  author?: string;
+  /** When set, only comments and zaps on this coordinate, such as one stack. */
+  address?: string;
 }
 
 export interface FeedState {
@@ -73,23 +77,27 @@ export interface FeedEntry {
  * Comments and zaps in the store that name an app, newest first, at most `limit`. A comment
  * names it in its root `A` tag. A zap names it in its own `a` tag or only in its zap request's: the
  * recipient's Lightning server writes the receipt and often leaves `a` out. Without a note a comment is
- * nothing, and a zap that pays nothing is not one.
+ * nothing, and a zap that pays nothing is not one. `author`, when set, keeps only that key's. `address`,
+ * when set, keeps only comments and zaps on that coordinate.
  */
-export function feedEntries(store: EventStore, limit = CANDIDATES): FeedEntry[] {
+export function feedEntries(store: EventStore, limit = CANDIDATES, author = '', address = ''): FeedEntry[] {
   const out: FeedEntry[] = [];
   for (const event of store.getByFilters({ kinds: [1111] })) {
-    const appId = appOfCoordinate(tagValue(event.tags, 'A'));
-    if (!appId || !event.content.trim() || !isValidComment(event)) continue;
-    out.push({ id: event.id, createdAt: event.created_at, pubkey: event.pubkey, appId, raw: event.content, sats: 0 });
+    if (author && event.pubkey !== author) continue;
+    const root = tagValue(event.tags, 'A');
+    const appId = appOfCoordinate(root);
+    if ((address ? root !== address : !appId) || !event.content.trim() || !isValidComment(event)) continue;
+    out.push({ id: event.id, createdAt: event.created_at, pubkey: event.pubkey, appId: address ? '' : appId, raw: event.content, sats: 0 });
   }
   for (const event of store.getByFilters({ kinds: [9735] })) {
     const sats = Math.floor((getZapAmount(event) ?? 0) / 1000);
     if (sats <= 0 || !isValidZap(event)) continue;
     const request = getZapRequest(event);
-    const appId = [...tagValues(event.tags, 'a'), ...tagValues(request?.tags ?? [], 'a')].map(appOfCoordinate).find(Boolean) ?? '';
+    const named = [...tagValues(event.tags, 'a'), ...tagValues(request?.tags ?? [], 'a')];
+    const appId = named.map(appOfCoordinate).find(Boolean) ?? '';
     const sender = getZapSender(event);
-    if (!appId || !sender) continue;
-    out.push({ id: event.id, createdAt: event.created_at, pubkey: sender, appId, raw: request?.content ?? '', sats });
+    if ((address ? !named.includes(address) : !appId) || !sender || (author && sender !== author)) continue;
+    out.push({ id: event.id, createdAt: event.created_at, pubkey: sender, appId: address ? '' : appId, raw: request?.content ?? '', sats });
   }
   out.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
   return out.slice(0, limit);
@@ -97,7 +105,7 @@ export function feedEntries(store: EventStore, limit = CANDIDATES): FeedEntry[] 
 
 /** The entries on apps the catalog shows, as items, joined by the stacks, newest first, at most `count`. */
 export function feedItems(store: EventStore, entries: FeedEntry[], apps: Map<string, ShownApp | null>, stacks: ActivityItem[], count = SHOWN): ActivityItem[] {
-  const shown = entries.filter((entry) => apps.get(entry.appId)).slice(0, count);
+  const shown = entries.filter((entry) => !entry.appId || apps.get(entry.appId)).slice(0, count);
   const names: Record<string, string> = {};
   for (const entry of shown) {
     for (const pubkey of mentionsIn(entry.raw)) {
@@ -106,11 +114,11 @@ export function feedItems(store: EventStore, entries: FeedEntry[], apps: Map<str
     }
   }
   const items = shown.map((entry): ActivityItem => {
-    const app = apps.get(entry.appId)!;
+    const app = apps.get(entry.appId);
     return {
       id: entry.id,
       createdAt: entry.createdAt,
-      app: { ident: entry.appId, name: app.name, icon: app.icon },
+      app: app ? { ident: entry.appId, name: app.name, icon: app.icon } : { ident: '', name: '', icon: '' },
       who: who(store, entry.pubkey),
       text: notePreview(entry.raw, names),
       sats: entry.sats,
@@ -151,9 +159,19 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
   const hub = socialHub();
   const relay = normalizeURL(source.relay);
   const others = COMMENT_RELAYS.map(normalizeURL).filter((url) => url !== relay);
-  const comments: Filter = { kinds: [1111], '#K': ['32267'], limit: READ };
-  // Zaps are read only where they are known to be about apps: the catalog relay, which keeps receipts for the apps it lists.
-  const receipts: Filter = { kinds: [9735], limit: READ };
+  const author = source.author ?? '';
+  const address = source.address ?? '';
+  const who = author ? { authors: [author] } : {};
+  // A stack page asks for that stack. Everything else asks for apps: a profile for one key's, the open feed for the newest.
+  const comments: Filter = address
+    ? { kinds: [1111], '#A': [address], limit: READ, ...who }
+    : { kinds: [1111], '#K': ['32267'], limit: READ, ...who };
+  // Zaps are read where they are known to be about this subject: `#a` on a stack, `#P` for one key, the newest receipts otherwise.
+  const receipts: Filter = address
+    ? { kinds: [9735], '#a': [address], limit: READ }
+    : author
+      ? { kinds: [9735], '#P': [author], limit: READ }
+      : { kinds: [9735], limit: READ };
   const lists: Filter[] = [{ kinds: [10002], authors: [source.catalog], limit: 1 }];
   const stops: Array<() => void> = [];
   /** The catalog key's inbox relays, once known, which an older page asks as well. */
@@ -170,10 +188,10 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
   const emit = () => {
     if (closed) return;
     const limit = Math.max(CANDIDATES, target * 4);
-    const entries = feedEntries(hub.store, limit);
+    const entries = feedEntries(hub.store, limit, author, address);
     ask(entries);
     const done = catalogSettled && othersSettled && extraSettled;
-    const known = entries.filter((entry) => apps.get(entry.appId)).length;
+    const known = entries.filter((entry) => !entry.appId || apps.get(entry.appId)).length;
     onState({
       items: feedItems(hub.store, entries, apps, source.stacks, target),
       canMore: known > target || entries.length >= limit || !exhausted,
@@ -185,7 +203,7 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
 
   /** The apps these entries are on that the catalog has not been asked about. The answer redraws the feed. */
   const ask = (entries: FeedEntry[]) => {
-    const ids = [...new Set(entries.map((entry) => entry.appId))].filter((id) => !apps.has(id) && !asking.has(id)).slice(0, ASK);
+    const ids = [...new Set(entries.map((entry) => entry.appId))].filter((id) => id && !apps.has(id) && !asking.has(id)).slice(0, ASK);
     if (!ids.length) return;
     for (const id of ids) asking.add(id);
     resolve(ids).then((found) => {
@@ -202,7 +220,7 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
 
   /** Older comments and zaps, from what the device saved and from the relays. Nothing new from any of them means there are no more. */
   const older = () => {
-    const all = feedEntries(hub.store, Number.MAX_SAFE_INTEGER);
+    const all = feedEntries(hub.store, Number.MAX_SAFE_INTEGER, author, address);
     const until = all.at(-1)?.createdAt ?? Math.floor(Date.now() / 1000);
     const count = () => hub.store.getByFilters({ kinds: [1111, 9735] }).length;
     const before = count();
@@ -247,7 +265,8 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
         inboxes.push(...extra);
         if (!extra.length) return;
         extraSettled = false;
-        stops.push(hub.watch(extra, [comments, { kinds: [9735], '#p': [source.catalog], limit: READ }], {
+        const paid = address || author ? receipts : { kinds: [9735], '#p': [source.catalog], limit: READ };
+        stops.push(hub.watch(extra, [comments, paid], {
           answered: answer,
           done: () => {
             extraSettled = true;
@@ -271,8 +290,8 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
     more() {
       if (closed) return;
       target += SHOWN;
-      const entries = feedEntries(hub.store, Math.max(CANDIDATES, target * 4));
-      const known = entries.filter((entry) => apps.get(entry.appId)).length;
+      const entries = feedEntries(hub.store, Math.max(CANDIDATES, target * 4), author, address);
+      const known = entries.filter((entry) => !entry.appId || apps.get(entry.appId)).length;
       // The page already holds enough to fill the next page, or something is already on its way.
       if (known > target || loadingMore || exhausted) return emit();
       older();

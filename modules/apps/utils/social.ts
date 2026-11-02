@@ -30,6 +30,8 @@ const MAX_TEXT = 2000;
 export interface SocialSource {
   /** The catalog relay. Always queried. */
   relay: string;
+  /** The app id. Comments and reports carry it in `i`, so it finds ones written on any coordinate, other catalogs' included. */
+  ident: string;
   /** `32267:<pubkey>:<app id>` for each known pubkey. */
   coordinates: string[];
   /** Pubkeys whose NIP-65 inboxes also get a REQ: the catalog key, and the C1 proof author or else the listing signer. */
@@ -50,8 +52,10 @@ export interface SocialSource {
 export function openSocial(source: SocialSource, onState: (state: SocialState) => void, start: Promise<void> = Promise.resolve()): () => void {
   const hub = socialHub();
   const relay = normalizeURL(source.relay);
+  // Comments are read two ways in one REQ: by the coordinates of the known pubkeys, and by the app id in `i`.
   const social: Filter[] = [
     { kinds: [1111], '#A': source.coordinates, limit: 400 },
+    ...(source.ident ? [{ kinds: [1111], '#i': [source.ident], limit: 400 } satisfies Filter] : []),
     { kinds: [9735], '#a': source.coordinates, limit: 400 },
     { kinds: [9735], '#p': source.recipients, limit: RECEIPTS },
   ];
@@ -67,7 +71,7 @@ export function openSocial(source: SocialSource, onState: (state: SocialState) =
     if (closed) return;
     askEmbeds();
     const done = catalogSettled && extraSettled;
-    onState({ ...view(hub.store, coordinates), settled: done, unreachable: done && !answered });
+    onState({ ...view(hub.store, coordinates, source.ident), settled: done, unreachable: done && !answered });
   };
   const answer = () => {
     answered = true;
@@ -75,8 +79,10 @@ export function openSocial(source: SocialSource, onState: (state: SocialState) =
 
   // Links to our own stacks and apps become cards. The site answers for them, and the feed is drawn again when it does.
   function askEmbeds() {
+    const found = appComments(hub.store, coordinates, source.ident);
     const texts = [
-      ...appComments(hub.store, coordinates).map((event) => event.content),
+      ...found.main.map((event) => event.content),
+      ...found.other.map((event) => event.content),
       ...appZaps(hub.store, coordinates).map((event) => getZapRequest(event)?.content ?? ''),
     ];
     const refs = [...new Set(texts.flatMap((text) => embedRefs(text)))];
@@ -152,18 +158,30 @@ function appZaps(store: EventStore, coordinates: Set<string>): NostrEvent[] {
 }
 
 /**
- * Comments on this app: the ones whose root is one of its coordinates. The store holds every app's, so this
- * is what keeps another app's comment, or a reply to it, out.
+ * Comments on this app, in two lists. The main list is the ones whose root is a coordinate of a known pubkey.
+ * The other list is the ones that name the app id in `i` on any other coordinate, such as another catalog's.
+ * The store holds every app's comments, so this is what keeps another app's comment, or a reply to it, out.
  */
-function appComments(store: EventStore, coordinates: Set<string>): NostrEvent[] {
-  return store.getByFilters({ kinds: [1111] }).filter((event) => isValidComment(event) && coordinates.has(tagValue(event.tags, 'A')));
+function appComments(store: EventStore, coordinates: Set<string>, ident: string): { main: NostrEvent[]; other: NostrEvent[] } {
+  const main: NostrEvent[] = [];
+  const other: NostrEvent[] = [];
+  for (const event of store.getByFilters({ kinds: [1111] })) {
+    if (!isValidComment(event)) continue;
+    const root = tagValue(event.tags, 'A');
+    if (coordinates.has(root)) main.push(event);
+    else if (root && ident && tagValue(event.tags, 'i') === ident) other.push(event);
+  }
+  return { main, other };
 }
 
-/** Comments threaded and zaps as entries of their own, newest first, with the tally. */
-function view(store: EventStore, coordinates: Set<string>): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats'> {
-  const comments = appComments(store, coordinates);
+/** Comments threaded and zaps as entries of their own, newest first, with the tally. Comments elsewhere are a list of their own. */
+function view(store: EventStore, coordinates: Set<string>, ident: string): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats' | 'other'> {
   const names = (pubkey: string) => mentionName(store, pubkey);
-  const rows = comments
+  const found = appComments(store, coordinates, ident);
+  const rows = found.main
+    .map((event) => comment(event, person(store, event.pubkey), names))
+    .filter((row) => row !== null);
+  const elsewhere = found.other
     .map((event) => comment(event, person(store, event.pubkey), names))
     .filter((row) => row !== null);
   const zaps = appZaps(store, coordinates)
@@ -176,18 +194,19 @@ function view(store: EventStore, coordinates: Set<string>): Pick<SocialState, 'f
     comments: rows.length,
     zaps: zaps.length,
     sats: zaps.reduce((total, row) => total + row.sats, 0),
+    other: thread(elsewhere),
   };
 }
 
 /** The same view from a list of events, signatures checked. */
-export function socialView(events: NostrEvent[], coordinates: string[]): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats'> {
+export function socialView(events: NostrEvent[], coordinates: string[], ident = ''): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats' | 'other'> {
   const store = new EventStore({ verifyEvent });
   for (const event of events) {
     try {
       store.add(event);
     } catch { /* malformed event */ }
   }
-  return view(store, new Set(coordinates));
+  return view(store, new Set(coordinates), ident);
 }
 
 interface FlatComment {

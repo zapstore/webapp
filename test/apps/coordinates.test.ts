@@ -27,6 +27,16 @@ test('catalog, listing signer, and the pre-rotation Zapstore key', () => {
   ]);
 });
 
+test('the active C1 owner has a coordinate too, after the signer and before the pre-rotation key', () => {
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', signer, owner), [
+    `32267:${catalog}:com.example.app`,
+    `32267:${signer}:com.example.app`,
+    `32267:${owner}:com.example.app`,
+    `32267:${zapstorePubkey}:com.example.app`,
+  ]);
+  assert.deepEqual(appCoordinates(catalog, 'com.example.app', signer, signer), appCoordinates(catalog, 'com.example.app', signer));
+});
+
 test('the zap recipient is the proof pubkey, not its delegate', () => {
   const older = { id: '1'.repeat(64), pubkey: 'c'.repeat(64), createdAt: 10, tags: [['expiry', '100'], ['delegation', 'e'.repeat(64)]] };
   const revoked = { id: '2'.repeat(64), pubkey: owner, createdAt: 40, tags: [['expiry', '100'], ['revoked', 'gone'], ['delegation', delegate]] };

@@ -151,6 +151,8 @@ export interface SocialState {
   comments: number;
   zaps: number;
   sats: number;
+  /** Comments on the app id from any coordinate that is not a known pubkey's, such as another catalog's, threaded, newest first. Zaps have no such list. */
+  other: AppComment[];
   settled: boolean;
   unreachable: boolean;
 }

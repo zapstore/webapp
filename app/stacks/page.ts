@@ -42,7 +42,7 @@ export default async function StacksPage({ searchParams }: PageProps<'/stacks'>)
 }
 
 function item(stack: StackCard, curator = true) {
-  return html`<li data-key=${stack.eventId}>${stackItem(stack, curator)}</li>`;
+  return html`<li data-key=${stack.eventId}>${stackItem(stack, curator, false, 'hover:bg-surface-1', curator)}</li>`;
 }
 
 function pager(list: StackList) {

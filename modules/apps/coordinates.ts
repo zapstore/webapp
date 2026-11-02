@@ -20,11 +20,11 @@ export interface AssetCertificate {
 export const zapstorePubkey = '78ce6faa72264387284e647ba6938995735ec8c7d5c5a65737e55130f026307d';
 
 /**
- * Addresses for comments, zaps, and reports. The catalog key, the kind 32267
- * signer when it differs, and the pre-rotation Zapstore key when it differs.
+ * Addresses for comments, zaps, and reports, one per known pubkey: the catalog key, the kind 32267
+ * signer, the active C1 owner, and the pre-rotation Zapstore key. A repeated or malformed key is dropped.
  * See product/specs/catalog.md, Comments, zaps, and reports.
  */
-export function appCoordinates(catalogPubkey: string, ident: string, listingPubkey: string): string[] {
+export function appCoordinates(catalogPubkey: string, ident: string, listingPubkey: string, ownerPubkey = ''): string[] {
   const seen = new Set<string>();
   const coordinates: string[] = [];
   const add = (pubkey: string) => {
@@ -35,6 +35,7 @@ export function appCoordinates(catalogPubkey: string, ident: string, listingPubk
   };
   add(catalogPubkey);
   add(listingPubkey);
+  add(ownerPubkey);
   add(zapstorePubkey);
   return coordinates;
 }

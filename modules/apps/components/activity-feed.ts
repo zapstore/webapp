@@ -14,10 +14,11 @@ const NEAR = '1000px';
 /**
  * The newest comments and zaps across apps, read in the browser from the same copy the app page's
  * comments read, so a comment seen here is on its app's page at once, and the other way round. The
- * stacks come from the site, which holds them: they are not comments or zaps. The page around it is
- * cached and public, so nothing here is on the first paint's path.
+ * stacks come from the site, which holds them: they are not comments or zaps. `author` keeps one key's.
+ * `address` keeps comments and zaps on one coordinate, such as a stack. The page around it is cached
+ * and public, so nothing here is on the first paint's path.
  */
-class ActivityFeed extends WebComponent({ catalog: String, relay: String, stacks: String }) {
+class ActivityFeed extends WebComponent({ catalog: String, relay: String, stacks: String, author: String, address: String }) {
   private state = signal<FeedState | null>(null);
   private feed: Feed | undefined;
   private near: { stop(): void } | undefined;
@@ -28,13 +29,21 @@ class ActivityFeed extends WebComponent({ catalog: String, relay: String, stacks
     this.catalog = '';
     this.relay = '';
     this.stacks = '[]';
+    this.author = '';
+    this.address = '';
   }
 
   connectedCallback() {
     super.connectedCallback();
     this.gone = false;
     if (!this.catalog) return;
-    const source = { relay: this.relay || CATALOG_RELAY_URL, catalog: this.catalog, stacks: parse(this.stacks) };
+    const source = {
+      relay: this.relay || CATALOG_RELAY_URL,
+      catalog: this.catalog,
+      stacks: parse(this.stacks),
+      author: this.author,
+      address: this.address,
+    };
     const near = nearScreen(this, NEAR);
     this.near = near;
     idle().then(() => import('../utils/activity-feed.ts')).then((feed) => {
@@ -54,7 +63,7 @@ class ActivityFeed extends WebComponent({ catalog: String, relay: String, stacks
 
   render() {
     const s = this.state.get();
-    return html`<div aria-busy=${s?.settled ? 'false' : 'true'}>${body(s, () => this.feed?.more())}</div>`;
+    return html`<div aria-busy=${s?.settled ? 'false' : 'true'}>${body(s, () => this.feed?.more(), !this.author)}</div>`;
   }
 }
 ActivityFeed.register('activity-feed');
@@ -69,12 +78,12 @@ function parse(text: string): ActivityItem[] {
   }
 }
 
-function body(s: FeedState | null, more: () => void) {
+function body(s: FeedState | null, more: () => void, who: boolean) {
   if (s && s.items.length) {
     return html`
-      ${activityList(s.items)}
+      ${activityList(s.items, who)}
       ${s.unreachable ? html`<p class="mt-3 text-caption text-text-3" role="status">Saved on this device. Couldn’t reach the relays.</p>` : ''}
-      ${s.canMore && s.settled ? html`<div class="mt-6 flex justify-center"><button type="button" class=${buttonClass('outline', 'md')} ?disabled=${s.loadingMore} @click=${more}>${s.loadingMore ? 'Loading…' : 'Load more'}</button></div>` : ''}
+      ${s.canMore && s.settled ? html`<div class="mt-6"><button type="button" class=${buttonClass('outline', 'md')} ?disabled=${s.loadingMore} @click=${more}>${s.loadingMore ? 'Loading…' : 'Load more'}</button></div>` : ''}
     `;
   }
   if (!s?.settled) return html`<p class=${NOTE} role="status">${icon('chat', 'size-5 text-text-3')}Loading activity…</p>`;

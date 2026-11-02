@@ -45,6 +45,7 @@ class AppComments extends WebComponent({ ident: String, coordinates: String, lis
     if (!coordinates.length) return;
     const source = {
       relay: this.relay || CATALOG_RELAY_URL,
+      ident: this.ident,
       coordinates,
       lists: this.lists.split(',').filter(Boolean),
       recipients: this.recipients.split(',').filter(Boolean),
@@ -55,7 +56,7 @@ class AppComments extends WebComponent({ ident: String, coordinates: String, lis
     idle().then(() => import('../utils/social.ts')).then((social) => {
       if (!this.gone) this.stop = social.openSocial(source, (state) => this.state.set(state), near.ready);
     }, () => {
-      if (!this.gone) this.state.set({ feed: [], comments: 0, zaps: 0, sats: 0, settled: true, unreachable: true });
+      if (!this.gone) this.state.set({ feed: [], comments: 0, zaps: 0, sats: 0, other: [], settled: true, unreachable: true });
     });
   }
 
@@ -76,6 +77,7 @@ class AppComments extends WebComponent({ ident: String, coordinates: String, lis
           ${s && (s.settled || s.feed.length > 0) ? tally(s, this.developer) : ''}
         </div>
         ${feed(s)}
+        ${elsewhere(s)}
       </div>
     `;
   }
@@ -116,6 +118,20 @@ function feed(s: SocialState | null) {
   if (!s?.settled) return html`<p class=${NOTE} role="status">${icon('chat', 'size-5 text-text-3')}Loading activity…</p>`;
   if (s.unreachable) return html`<p class=${NOTE} role="status">${icon('chat', 'size-5 text-text-3')}Couldn’t reach the relays. Try again in a moment.</p>`;
   return html`<p class=${NOTE}>${icon('chat', 'size-5 text-text-3')}No activity yet.</p>`;
+}
+
+/**
+ * Comments on this app's id from another coordinate, such as another catalog's: a second list under the first,
+ * with its own heading. It is drawn only once there is one, so most apps show nothing here.
+ */
+function elsewhere(s: SocialState | null) {
+  const comments = s?.other ?? [];
+  if (!comments.length) return '';
+  return html`
+    <h3 id="other-comments-heading" class="mt-10 text-title-4">Other comments</h3>
+    <p class="mt-1 text-caption text-text-3">Written on this app’s id elsewhere, such as in another catalog.</p>
+    <ul class="mt-3 border-t border-line" aria-labelledby="other-comments-heading">${comments.map((entry) => item(entry, 0))}</ul>
+  `;
 }
 
 /** The picture and name, linked to the author's profile page here. */

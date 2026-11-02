@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { PageProps } from '@webjsdev/core';
+
 import { EventStore } from 'applesauce-core';
 import { finalizeEvent, getPublicKey } from 'applesauce-core/helpers';
 import { npubEncode } from '../../lib/utils/npub.ts';
@@ -124,6 +126,35 @@ test('a stack its curator changed joins the comments by time', () => {
   assert.deepEqual(items.map((item) => item.stack?.name ?? item.text), ['New', 'old']);
 });
 
+test('a feed for one stack keeps comments and zaps on that stack', () => {
+  const stack = `30267:${DEV}:tools`;
+  const app = `32267:${DEV}:com.example.one`;
+  const store = new EventStore();
+  store.add(noted(BOB, stack, 'On the stack', 100));
+  store.add(noted(BOB, app, 'On an app', 120));
+  store.add(receipt(stack, 'Thanks!', 150));
+  store.add(receipt(app, 'Elsewhere', 160));
+  const items = feedItems(store, feedEntries(store, undefined, '', stack), new Map(), []);
+  assert.deepEqual(items.map((item) => [item.app.ident, item.sats, item.text]), [
+    ['', 250_000, 'Thanks!'],
+    ['', 0, 'On the stack'],
+  ]);
+});
+
+test('a feed for one key keeps that key’s comments and zaps', () => {
+  const one = `32267:${DEV}:com.example.one`;
+  const store = new EventStore();
+  store.add(noted(BOB, one, 'Works well', 100));
+  store.add(noted(ALICE, one, 'Not theirs', 120));
+  store.add(receipt(one, 'Thanks!', 150));
+  const shown = new Map<string, ShownApp | null>([['com.example.one', { name: 'One', icon: '' }]]);
+  const items = feedItems(store, feedEntries(store, undefined, getPublicKeyOf(BOB)), shown, []);
+  assert.deepEqual(items.map((item) => [item.sats, item.text]), [
+    [250_000, 'Thanks!'],
+    [0, 'Works well'],
+  ]);
+});
+
 test('a stack its curator changed is an entry of its own, one per curator, and a stack of unlisted apps is not', async () => {
   const one = `32267:${DEV}:com.example.one`;
   const dir = relayDir([
@@ -170,6 +201,48 @@ test('stacks keep only the apps the catalog shows, and a stack with none is drop
     const page = await stackPage(CATALOG, 'tools');
     assert.deepEqual(page?.apps.map((a) => a.ident), ['com.example.one', 'com.example.two']);
     assert.equal(await stackPage(CATALOG, 'nothing'), null);
+  } finally {
+    if (previousCatalog === undefined) delete process.env.CATALOG_PUBKEY;
+    else process.env.CATALOG_PUBKEY = previousCatalog;
+  }
+});
+
+test('a stack page shows fifteen apps a page, with Newer and Older, and activity on the stack', async () => {
+  const ids = Array.from({ length: 16 }, (_, i) => `com.example.app${i.toString(16)}`);
+  const dir = relayDir([
+    ...ids.flatMap((id, i) => app(id, `App ${i.toString(16)}`, i.toString(16))),
+    event(30267, 'sm', [['d', 'many'], ['name', 'Many'], ['description', 'Handy'], ...ids.map((id) => ['a', `32267:${DEV}:${id}`])], 50, CATALOG),
+  ]);
+  process.env.DATA_DIR = dir;
+  const previousCatalog = process.env.CATALOG_PUBKEY;
+  process.env.CATALOG_PUBKEY = CATALOG;
+  try {
+    const { renderToString } = await import('@webjsdev/core');
+    const { default: StackRoute } = await import('../../app/stacks/[key]/[id]/page.ts');
+    const params = { key: npubEncode(CATALOG), id: 'many' };
+    const htmlOf = async (p?: string) => {
+      const props = { params, searchParams: p ? { p } : {}, url: 'http://test/stacks' } as PageProps<'/stacks/[key]/[id]'>;
+      return renderToString(await StackRoute(props), { ssr: true });
+    };
+    const first = await htmlOf();
+    const second = await htmlOf('2');
+    const rows = (html: string) => [...html.matchAll(/href="\/apps\/com\.example\.app[0-9a-f]"/g)].length;
+    assert.equal(rows(first), 15);
+    assert.equal(rows(second), 1);
+    assert.match(first, /href="\/apps\/com\.example\.app0"/);
+    assert.doesNotMatch(first, /href="\/apps\/com\.example\.appf"/);
+    assert.match(second, /href="\/apps\/com\.example\.appf"/);
+    assert.match(first, /Older/);
+    assert.match(first, /\?p=2/);
+    assert.doesNotMatch(first, /rel="prev"/);
+    assert.match(second, /rel="prev"/);
+    assert.match(second, /Newer/);
+    assert.doesNotMatch(second, /rel="next"/);
+    for (const html of [first, second]) {
+      assert.match(html, /<activity-feed\b/);
+      assert.match(html, new RegExp(`address="30267:${CATALOG}:many"`));
+      assert.match(html, new RegExp(`catalog="${CATALOG}"`));
+    }
   } finally {
     if (previousCatalog === undefined) delete process.env.CATALOG_PUBKEY;
     else process.env.CATALOG_PUBKEY = previousCatalog;

@@ -96,7 +96,7 @@ test('a receipt that names the app only in its zap request still counts, and ano
 test('an event with a bad signature is dropped, and no events is an empty view', () => {
   // A parsed relay message carries no "already verified" mark, unlike the object finalizeEvent returns.
   const top = comment('forged', 10);
-  assert.deepEqual(socialView([JSON.parse(JSON.stringify({ ...top, content: 'edited after signing' }))], [COORD]), { feed: [], comments: 0, zaps: 0, sats: 0 });
+  assert.deepEqual(socialView([JSON.parse(JSON.stringify({ ...top, content: 'edited after signing' }))], [COORD]), { feed: [], comments: 0, zaps: 0, sats: 0, other: [] });
 });
 
 test('a receipt without an invoice or zap request is not a zap', () => {
@@ -114,4 +114,37 @@ test('another app\'s comment and its replies stay out of this app\'s view, thoug
   assert.equal(root.A, other);
   assert.deepEqual(view.feed.map((entry) => entry.text), ['on this app']);
   assert.equal(view.comments, 1);
+});
+
+/** A comment the way a client writes it: root `A`, and the app id in `i`. */
+function onCoordinate(coordinate: string, text: string, createdAt: number, ident = 'com.example.app') {
+  return signed(1111, [['A', coordinate], ['K', '32267'], ['a', coordinate], ['k', '32267'], ['i', ident]], text, createdAt);
+}
+
+test('a comment on another coordinate for this app id is in the other list, and the main list and tally leave it out', () => {
+  const elsewhere = `32267:${'bb'.repeat(32)}:com.example.app`;
+  const main = onCoordinate(COORD, 'on ours', 10);
+  const theirs = onCoordinate(elsewhere, 'on another catalog', 20);
+  const view = socialView([main, theirs], [COORD], 'com.example.app');
+  assert.deepEqual(view.feed.map((entry) => entry.text), ['on ours']);
+  assert.deepEqual(view.other.map((entry) => entry.text), ['on another catalog']);
+  assert.equal(view.comments, 1);
+});
+
+test('a comment on a known pubkey\'s coordinate is main even without an i tag, and one with another app\'s i is in neither list', () => {
+  const old = signed(1111, [['A', COORD], ['K', '32267'], ['a', COORD], ['k', '32267']], 'before i', 10);
+  const stray = signed(1111, [['A', `32267:${'bb'.repeat(32)}:com.other.app`], ['K', '32267'], ['i', 'com.other.app']], 'other app', 20);
+  const view = socialView([old, stray], [COORD], 'com.example.app');
+  assert.deepEqual(view.feed.map((entry) => entry.text), ['before i']);
+  assert.deepEqual(view.other, []);
+});
+
+test('replies thread inside the other list, and zaps never join it', () => {
+  const elsewhere = `32267:${'bb'.repeat(32)}:com.example.app`;
+  const top = onCoordinate(elsewhere, 'first', 10);
+  const reply = signed(1111, [['A', elsewhere], ['K', '32267'], ['e', top.id], ['k', '1111'], ['i', 'com.example.app']], 'reply', 20);
+  const view = socialView([reply, top, zap('', 30, { coord: elsewhere })], [COORD], 'com.example.app');
+  assert.equal(view.other.length, 1);
+  assert.equal(view.other[0]?.replies[0]?.text, 'reply');
+  assert.equal(view.zaps, 0);
 });

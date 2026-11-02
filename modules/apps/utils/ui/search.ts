@@ -3,7 +3,7 @@ import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { CONTAINER, appRow, buttonClass, chipClass } from '#lib/utils/ui.ts';
 import type { Person, SearchHit, StackCard } from '#modules/apps/types.ts';
-import { stackItem } from '#modules/apps/utils/ui/browse.ts';
+import { STACK_CARD, stackItem } from '#modules/apps/utils/ui/browse.ts';
 import { SEARCH_FACTS, type SearchFact } from '#modules/apps/search-facts.ts';
 
 const FACT_LABELS: Record<SearchFact, string> = {
@@ -72,7 +72,7 @@ export function stackMatches(stacks: StackCard[]) {
     <section class=${BELOW_HEADER} aria-labelledby="stack-matches-heading">
       <h2 id="stack-matches-heading" class="text-title-2">Stacks</h2>
       <ul class="-mx-5 mt-3 flex gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-x-8 md:overflow-visible md:px-0 lg:grid-cols-4 lg:gap-x-6 [&::-webkit-scrollbar]:hidden">
-        ${stacks.map((stack) => html`<li data-key=${stack.eventId} class="w-[85%] shrink-0 md:w-auto">${stackItem(stack, true, false, PLATE)}</li>`)}
+        ${stacks.map((stack) => html`<li data-key=${stack.eventId} class=${STACK_CARD}>${stackItem(stack, true, false, PLATE)}</li>`)}
       </ul>
     </section>
   `;
