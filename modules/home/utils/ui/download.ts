@@ -15,7 +15,6 @@ export function download() {
           ${getZapstoreButton(buttonClass('primary', 'lg', 'max-sm:flex-1'), html`${icon('download', 'size-[18px]')}Download for Android`)}
           <a href=${GITHUB_URL} class=${buttonClass('outline', 'lg', 'max-sm:flex-1')}>${icon('github', 'size-[18px]')}View the source</a>
         </div>
-        <p class="mt-6 max-w-[44ch] text-body text-text-2">Ideal for GrapheneOS and LineageOS. It needs no Google account and no Google services.</p>
       </div>
     </section>
   `;
