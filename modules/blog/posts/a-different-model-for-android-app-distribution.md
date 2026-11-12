@@ -66,6 +66,6 @@ Zapstore is still early. There are rough edges. Some flows need better explanati
 If you care about Android apps outside the default store path, it is worth trying now.
 
 - [Browse apps](/apps)
-- [Read the FAQ](/docs#faq)
-- [Publish your Android app](/docs/publish)
+- [Read the help pages](/help)
+- [Publish your Android app](/help/publish)
 - [Follow Zapstore on Nostr](http://njump.me/nprofile1qqs83nn04fezvsu89p8xg7axjwye2u67errat3dx2um725fs7qnrqlgzqtdq0)

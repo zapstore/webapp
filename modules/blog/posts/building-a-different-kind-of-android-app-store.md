@@ -80,8 +80,8 @@ And if there is a topic you want covered, an app you want to see on Zapstore, or
 In the meantime:
 
 - [Browse apps](/apps) on Zapstore
-- [Publish](/docs/publish) your Android app
-- [Read the FAQ](/docs#faq)
+- [Publish](/help/publish) your Android app
+- [Read the help pages](/help)
 - [Follow us on Nostr](http://njump.me/nprofile1qqs83nn04fezvsu89p8xg7axjwye2u67errat3dx2um725fs7qnrqlgzqtdq0) for updates
 
 We are building this in public, and the best way to shape it is to use it.
