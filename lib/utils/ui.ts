@@ -37,9 +37,9 @@ export const LINK = 'text-action-text underline decoration-action-text/40 underl
  * The popover does not scroll. A transformed top-layer box drops the touch on phones and the
  * page behind it moves. The content sits in {@link OVERLAY_SCROLL}.
  */
-export const OVERLAY = `relative m-auto flex max-h-[calc(100dvh_-_24px)] flex-col overflow-hidden rounded-xl border border-line-strong bg-surface-1 p-0 text-text shadow-float
+export const OVERLAY = `relative m-auto hidden max-h-[calc(100dvh_-_24px)] flex-col overflow-hidden rounded-xl border border-line-strong bg-surface-1 p-0 text-text shadow-float
   opacity-0 translate-y-3 scale-[0.98] transition-[opacity,translate,scale,display,overlay] duration-220 ease-expo transition-discrete
-  open:opacity-100 open:translate-y-0 open:scale-100 starting:open:opacity-0 starting:open:translate-y-3 starting:open:scale-[0.98]
+  open:flex open:opacity-100 open:translate-y-0 open:scale-100 starting:open:opacity-0 starting:open:translate-y-3 starting:open:scale-[0.98]
   backdrop:bg-black/0 backdrop:backdrop-blur-none backdrop:transition-[background-color,backdrop-filter,display,overlay] backdrop:duration-220 backdrop:transition-discrete
   open:backdrop:bg-black/60 open:backdrop:backdrop-blur-[6px] starting:open:backdrop:bg-black/0 starting:open:backdrop:backdrop-blur-none`;
 
