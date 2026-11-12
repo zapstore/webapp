@@ -1,26 +1,30 @@
 import { html, asset } from '@webjsdev/core';
 import type { LayoutProps } from '@webjsdev/core';
-import '#components/site-search.ts';
+import { helpSearchPath } from '#components/site-search.ts';
 import '#modules/admin/components/account-link.ts';
 import { signInEnabled } from '#modules/admin/keys.server.ts';
 import {
-  ABOUT_URL, BLOG_URL, BRAND_URL, DEV_FAQ_URL, DOCS_URL, DOWNLOAD_URL, ENTERPRISE_URL,
-  GITHUB_URL, PUBLISH_URL, TERMS_URL, TRUST_URL, USER_FAQ_URL,
+  ABOUT_URL, BLOG_URL, BRAND_URL, DEVELOPERS_URL, HELP_URL, DOWNLOAD_URL, ENTERPRISE_URL,
+  GITHUB_URL, NOSTR_URL, SIGNAL_URL, TERMS_URL, TWITTER_URL,
 } from '#lib/links.ts';
 import { icon, iconSprite } from '#lib/utils/icons.ts';
-import { CONTAINER, NAV_CURRENT, brandMark, buttonClass } from '#lib/utils/ui.ts';
+import type { IconName } from '#lib/utils/icons.ts';
+import { CONTAINER, NAV_CURRENT, brandMark } from '#lib/utils/ui.ts';
 import { analyticsEnabled } from '#modules/analytics/host.ts';
-import { zapstoreRelease } from '#modules/home/queries/landing.server.ts';
+import { pageHref } from '#modules/help/pages.ts';
+import { getZspPopover } from '#modules/developers/utils/ui/get-zsp.ts';
 import { getZapstorePopover } from '#modules/home/utils/ui/get-zapstore.ts';
 
 export const metadata = { icons: '/public/favicon.svg' };
 
-const FOOTER_LINK = 'w-fit transition-colors duration-140 hover:text-text';
+const FOOTER_LINK = 'group inline-flex w-fit items-center gap-2.5 py-1 transition-colors duration-140 hover:text-text';
 
 export default async function RootLayout({ children, url }: LayoutProps) {
-  const zapstore = await zapstoreRelease();
   const path = new URL(url, 'http://localhost').pathname;
+  const help = helpSearchPath(path);
   return html`
+    <html lang="en" data-webjs-nav-progress>
+    <body>
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#151412">
     <script>
@@ -53,7 +57,8 @@ export default async function RootLayout({ children, url }: LayoutProps) {
           const path = location.pathname;
           for (const a of document.querySelectorAll('nav[aria-label="Primary"] a[href^="/"], nav[aria-label="Admin"] a[href^="/"]')) {
             const href = a.getAttribute('href');
-            a.setAttribute('aria-current', path === href || path.startsWith(href + '/') ? 'page' : 'false');
+            const under = path === href || path.startsWith(href + '/');
+            a.setAttribute('aria-current', under ? 'page' : 'false');
           }
         };
         document.addEventListener('webjs:navigate', mark);
@@ -73,15 +78,16 @@ export default async function RootLayout({ children, url }: LayoutProps) {
           <a href="/" class="inline-flex shrink-0 items-center gap-2.5 text-[20px] font-bold tracking-[-0.03em] lg:mr-7" aria-label="Zapstore home">
             ${brandMark(22)}<span class="hidden md:inline">Zapstore</span>
           </a>
-          <form action="/apps" role="search" class="flex h-10 min-w-0 flex-1 md:h-[38px] items-center gap-2.5 rounded-control border border-line-strong bg-surface-1 pr-2 pl-3 text-text-3 transition-colors duration-140 hover:border-white/20 focus-within:border-action-text focus-within:bg-surface-2 md:max-w-[420px]">
+          <form action=${help ? '/help/search' : '/apps'} role="search" class="group relative flex h-10 min-w-0 flex-1 md:h-[38px] items-center gap-2.5 rounded-control border border-line-strong bg-surface-1 pr-2 pl-3 text-text-3 transition-colors duration-140 hover:border-white/20 focus-within:border-action-text focus-within:bg-surface-2 md:max-w-[420px]">
             ${icon('search', 'size-5')}
-            <label for="site-search" class="sr-only">Search apps, stacks and people</label>
-            <site-search class="flex min-w-0 flex-1 items-center gap-2.5"></site-search>
+            <label for="site-search" class="sr-only">${help ? 'Search help' : 'Search apps, stacks and profiles'}</label>
+            <site-search class="flex min-w-0 flex-1 items-center gap-2.5" ?help=${help}></site-search>
+            <span class="hidden size-4 shrink-0 animate-spin rounded-full border-2 border-text-3 border-t-transparent group-aria-busy:block" role="status" aria-label="Searching"></span>
           </form>
           <nav class="ml-auto hidden gap-0.5 lg:flex" aria-label="Primary">
             ${navLink('/apps', 'Apps', path)}
-            ${navLink('/stacks', 'Stacks', path)}
-            ${navLink(DOCS_URL, 'Docs', path)}
+            ${navLink(DEVELOPERS_URL, 'Developers', path)}
+            ${navLink(HELP_URL, 'Help', path)}
           </nav>
           <account-link ?enabled=${signInEnabled()} class="max-lg:ml-auto"></account-link>
         </div>
@@ -91,46 +97,69 @@ export default async function RootLayout({ children, url }: LayoutProps) {
       </div>
       ${footer()}
     </div>
-    ${getZapstorePopover(zapstore)}
+    ${getZapstorePopover()}
+    ${getZspPopover()}
     ${analyticsEnabled(url) ? html`<script async src="/sa/script"></script>` : ''}
+    </body>
+    </html>
   `;
 }
 
-/** A section's link is current on its own page and every page below it. */
+/** A section's link is current on its own page and every page below it. Help also covers help search. */
 function navLink(href: string, label: string, path: string) {
-  const current = path === href || path.startsWith(`${href}/`);
-  return html`<a href=${href} class=${NAV_CURRENT} aria-current=${current ? 'page' : 'false'}>${label}</a>`;
+  const current = path === href || path.startsWith(`${href}/`) || (href === HELP_URL && helpSearchPath(path));
+  return html`<a href=${href} class="${NAV_CURRENT} text-body!" aria-current=${current ? 'page' : 'false'}>${label}</a>`;
 }
 
+/** The mark sits alone on the left. The columns are one group, parked on the right, and each one is left-aligned. */
 function footer() {
   return html`
-    <footer class="bg-canvas pt-16 pb-7 text-body text-text-2">
-      <div class="${CONTAINER} grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[120px_repeat(4,minmax(0,1fr))]">
-        <a href="/" class="hidden lg:block" aria-label="Zapstore home">${brandMark(44)}</a>
-        ${column('Zapstore', [
-          ['Apps', '/apps'], ['Docs', DOCS_URL], ['About us', ABOUT_URL], ['Release notes', DOWNLOAD_URL], ['Source code', GITHUB_URL],
-        ])}
-        ${column('Developers', [
-          ['Publish an app', PUBLISH_URL], ['Trust model', TRUST_URL], ['Developer FAQ', DEV_FAQ_URL], ['Terms of Service', TERMS_URL],
-        ])}
-        ${column('Community', [
-          ['Blog', BLOG_URL], ['User FAQ', USER_FAQ_URL], ['Enterprise', ENTERPRISE_URL], ['Brand assets', BRAND_URL],
-        ])}
-        <div class="col-span-2 md:col-span-3 lg:col-span-1">
-          <p class="text-text">Follow development in the open.</p>
-          <a href=${GITHUB_URL} class=${buttonClass('tonal', 'md', 'mt-3')}>${icon('github', 'size-[18px]')}zapstore/zapstore</a>
-          <small class="mt-4 block text-caption text-text-3">© 2026 Zapstore. Open source.</small>
+    <footer class="bg-canvas pt-16 pb-10 text-body text-text-2">
+      <div class="${CONTAINER}">
+        <div class="flex flex-col gap-12 lg:flex-row lg:items-start">
+          <a href="/" class="w-fit shrink-0" aria-label="Zapstore home">${brandMark(32)}</a>
+          <div class="grid w-full grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:ml-auto lg:w-fit lg:grid-cols-[repeat(4,minmax(9rem,auto))] lg:gap-x-10 xl:grid-cols-[repeat(4,minmax(11rem,auto))] xl:gap-x-16">
+            ${column('Zapstore', [
+              ['Apps', '/apps'], ['Stacks', '/stacks'], ['Release notes', DOWNLOAD_URL],
+            ])}
+            ${column('Help', [
+              ['Getting started', HELP_URL],
+              ['Privacy', pageHref('privacy')],
+              ['Security', pageHref('security')],
+              ['Social', pageHref('social')],
+              ['Publishing apps', pageHref('publish')],
+              ['Open catalogs', pageHref('catalogs')],
+            ])}
+            ${column('Organization', [
+              ['About us', ABOUT_URL], ['Blog', BLOG_URL], ['Enterprise', ENTERPRISE_URL], ['Brand assets', BRAND_URL], ['Terms of Service', TERMS_URL],
+            ])}
+            ${column('Social', [
+              ['Nostr', NOSTR_URL, 'globe'], ['Twitter', TWITTER_URL, 'twitter'], ['GitHub', GITHUB_URL, 'github'], ['Signal support', SIGNAL_URL, 'message-circle'],
+            ])}
+          </div>
         </div>
+        <p class="mt-16 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-text-3">
+          <span>© ${new Date().getFullYear()} Zapstore</span>
+          ${legal('Terms', TERMS_URL)}
+        </p>
       </div>
     </footer>
   `;
 }
 
-function column(title: string, links: [string, string][]) {
+/** A link column. A link given an icon name leads with that icon. Text stays left-aligned. */
+function column(title: string, links: [string, string, IconName?][]) {
   return html`
-    <nav class="grid content-start gap-2.5" aria-label=${title}>
-      <h3 class="mb-1 text-body font-semibold text-text">${title}</h3>
-      ${links.map(([label, href]) => html`<a href=${href} class=${FOOTER_LINK}>${label}</a>`)}
+    <nav class="grid w-fit content-start justify-items-start gap-1" aria-label=${title}>
+      <h3 class="mb-2 text-body font-semibold text-text">${title}</h3>
+      ${links.map(([label, href, glyph]) => html`
+        <a href=${href} class=${FOOTER_LINK}>${glyph ? icon(glyph, 'size-[18px] text-text-3 transition-colors duration-140 group-hover:text-text') : ''}${label}</a>
+      `)}
     </nav>
   `;
+}
+
+/** A caption-sized link in the copyright line, led by a middot. */
+function legal(label: string, href: string) {
+  return html`<span class="inline-flex items-center gap-2.5"><span aria-hidden="true">·</span><a href=${href} class="transition-colors duration-140 hover:text-text">${label}</a></span>`;
 }

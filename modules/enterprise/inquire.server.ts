@@ -41,6 +41,7 @@ export const validate = (input: unknown) => {
   if (!data.name) fieldErrors.name = 'Add your name.';
   if (!data.company) fieldErrors.company = 'Add your organization.';
   if (!data.email.includes('@')) fieldErrors.email = 'Enter a work email.';
+  if (!/^https?:\/\/\S+$/.test(data.website)) fieldErrors.website = 'Enter your company website.';
   if (data.message.length < 10) fieldErrors.message = 'Tell us a bit more about your users.';
   if (!BUDGETS.has(data.budget)) fieldErrors.budget = 'Pick a budget range.';
   if (data.channel === 'signal' && !data.channelHandle) fieldErrors.channelHandle = 'Add a Signal username or phone.';

@@ -1,4 +1,5 @@
 import { html } from '@webjsdev/core';
+import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
 import type { IconName } from '#lib/utils/icons.ts';
 
@@ -72,21 +73,29 @@ export function appTile(app: { ident: string; name: string; icon: string }, px: 
   return html`<span data-key=${app.ident} class="${box} grid place-items-center bg-surface-3 font-semibold text-text-2" style=${`${size};font-size:${Math.round(px * 0.4)}px`} aria-hidden="true">${app.name.slice(0, 1)}</span>`;
 }
 
-/** Every version number sits in the navy pill; a pair reads current ▸ next. */
-export function versionPill(version: string, next = '', large = false) {
-  const size = large ? 'h-[31px] px-[13px] text-label' : 'h-6 px-2.5 text-2xs';
+const PILL_VERSION_MAX = 16;
+
+/** A version short enough for the pill: build metadata (`+45`) dropped, then cut past 16 characters. */
+export function pillText(version: string): string {
+  const core = version.split('+')[0] || version;
+  return core.length <= PILL_VERSION_MAX ? core : `${core.slice(0, PILL_VERSION_MAX - 1)}…`;
+}
+
+/** Every version number sits in the navy pill, one size everywhere; a pair reads current ▸ next. */
+export function versionPill(version: string, next = '') {
+  const spoken = next ? `${version} to ${next}` : version;
   return html`
-    <span class="inline-flex ${size} shrink-0 items-center gap-1.5 self-center rounded-full bg-brand align-middle leading-none font-[680] whitespace-nowrap text-white tabular-nums">
-      ${version}${next ? html`<svg viewBox="0 0 8 8" class="size-[7px] shrink-0 text-white/70" role="img" aria-label="to"><path d="M1.5 0.5 7 4 1.5 7.5Z" fill="currentColor"/></svg>${next}` : ''}
+    <span aria-label=${spoken} class="inline-flex h-6 shrink-0 items-center gap-1.5 self-center rounded-full bg-brand px-2.5 align-middle text-2xs leading-none font-[680] whitespace-nowrap text-white tabular-nums">
+      <span aria-hidden="true" class="inline-flex items-center gap-1.5">${pillText(version)}${next ? html`<svg viewBox="0 0 8 8" class="size-[7px] shrink-0 text-white/70"><path d="M1.5 0.5 7 4 1.5 7.5Z" fill="currentColor"/></svg>${pillText(next)}` : ''}</span>
     </span>
   `;
 }
 
 /**
- * A header or admin-bar link. The current page is a slight grey plate.
- * Those bars stay across soft navigations, so the plate follows aria-current.
+ * A header or admin-bar link. The current page gets a bar as wide as the label, close
+ * under the text. Links have no hover effect. Those bars stay across soft navigations, so it follows aria-current.
  */
-export const NAV_CURRENT = 'inline-flex items-center rounded-md px-2.5 py-[7px] text-caption font-[560] whitespace-nowrap text-text-2 transition-colors duration-140 hover:bg-surface-2 hover:text-text aria-[current=page]:bg-surface-2 aria-[current=page]:text-text';
+export const NAV_CURRENT = "relative inline-flex items-center rounded-md px-2.5 py-[7px] text-caption font-[560] whitespace-nowrap text-text-2 aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:right-2.5 aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-2.5 aria-[current=page]:after:h-[2px] aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-current aria-[current=page]:after:content-['']";
 
 /** A 30px interactive chip. Selected is the action tint with cobalt text and a 55% cobalt edge. */
 export function chipClass(selected: boolean) {
@@ -96,15 +105,29 @@ export function chipClass(selected: boolean) {
     : `${base} border-transparent bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text`;
 }
 
-/** A catalog row: no box, a 14px hover plate, 48px tile, title and one-line description. `plate` is the hover fill, one step up on a surface-1 panel. */
-export function appRow(app: { ident: string; name: string; icon: string; summary: string }, trailing: unknown = '', plate = 'hover:bg-surface-1') {
+/**
+ * A catalog row: no box, a 14px hover plate, 48px tile, title and one-line description. The two text lines are 24px
+ * each, so together they are exactly as tall as the tile, and the name, pill and byline share one centre line.
+ * `plate` is the hover fill, one step up on a surface-1 panel. A release row adds the version pill after the title. A claimed app adds "by", the
+ * author's 16px face and name. Nothing overflows: the title is the part that is cut (the face and "by" keep room), the
+ * version pill is whole, and the author's name is shown whole or not at all, because that part is a one-line box
+ * whose items wrap out of sight when they do not fit.
+ */
+export function appRow(app: { ident: string; name: string; icon: string; summary: string; version?: string; author?: { name: string; picture: string } }, trailing: unknown = '', plate = 'hover:bg-surface-1') {
+  const author = app.author;
   return html`
     <li class="min-w-0" data-key=${app.ident}>
       <a href=${`/apps/${encodeURIComponent(app.ident)}`} data-webjs-frame="_top" class="-mx-3 flex items-center gap-3.5 rounded-md px-3 py-2.5 transition-colors duration-140 ${plate}">
         ${appTile(app, 48)}
         <span class="min-w-0 flex-1">
-          <b class="block truncate text-body leading-[1.35] font-semibold">${app.name}</b>
-          <small class="mt-0.5 block truncate text-body-sm leading-[1.45] text-text-2">${app.summary}</small>
+          <span class="flex h-6 items-center gap-2 text-body leading-6">
+            <b class="min-w-0 truncate font-semibold">${app.name}</b>
+            ${app.version ? versionPill(app.version) : ''}
+            ${author
+              ? html`<span class="flex h-6 min-w-[3rem] flex-1 flex-wrap gap-x-1.5 gap-y-4 overflow-hidden text-body-sm leading-6 text-text-2"><span class="flex shrink-0 items-center gap-1.5">by ${avatar(author.name, author.picture, 16)}</span><span class="shrink-0 truncate font-medium">${author.name}</span></span>`
+              : ''}
+          </span>
+          <small class="block h-6 truncate text-body-sm leading-6 text-text-2">${app.summary}</small>
         </span>
         ${trailing}
       </a>
@@ -120,18 +143,26 @@ const BADGE_TONES: Record<BadgeTone, string> = {
   warning: 'bg-warning-tint text-warning',
   neutral: 'bg-surface-2 text-text-2',
 };
-const BADGE_ICONS: Partial<Record<BadgeTone, IconName>> = { verified: 'check', danger: 'close', warning: 'alert' };
+const BADGE_ICONS: Partial<Record<BadgeTone, IconName>> = { verified: 'check', danger: 'close' };
 
-/** A 26px semantic badge. It always carries words; good facts check, bad ones cross. */
+/** A 26px semantic badge. It always carries words; good facts check, warnings lead with ⚠️, errors cross. */
 export function badge(label: string, tone: BadgeTone = 'neutral', size: 'sm' | 'md' = 'md') {
   const box = size === 'sm' ? 'h-6 gap-1 px-2.5 text-label' : 'h-[26px] gap-1.5 px-3 text-caption';
   const glyph = BADGE_ICONS[tone];
-  return html`<span class="inline-flex shrink-0 items-center rounded-full font-semibold whitespace-nowrap ${box} ${BADGE_TONES[tone]}">${glyph ? icon(glyph, size === 'sm' ? 'size-3' : 'size-3.5', 2.4) : ''}${label}</span>`;
+  const lead = tone === 'warning'
+    ? html`<span aria-hidden="true" class="text-[0.8em] leading-none">⚠️</span>`
+    : glyph ? icon(glyph, size === 'sm' ? 'size-3' : 'size-3.5', 2.4) : '';
+  return html`<span class="inline-flex shrink-0 items-center rounded-full font-semibold whitespace-nowrap ${box} ${BADGE_TONES[tone]}">${lead}${label}</span>`;
 }
 
-/** A security fact as a badge: verified when good for the user, danger when bad, neutral when neither. */
+/** A count beside a heading: a tiny round badge on surface-2, as wide as its digits need. */
+export function countBadge(count: number) {
+  return html`<span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-label leading-none font-semibold text-text-2 tabular-nums">${count}</span>`;
+}
+
+/** A security fact as a badge: verified when good for the user, a warning when bad, neutral when neither. Never red. */
 export function factBadge(pill: { label: string; tone: 'good' | 'bad' | 'neutral' }, size: 'sm' | 'md' = 'md') {
-  return badge(pill.label, pill.tone === 'good' ? 'verified' : pill.tone === 'bad' ? 'danger' : 'neutral', size);
+  return badge(pill.label, pill.tone === 'good' ? 'verified' : pill.tone === 'bad' ? 'warning' : 'neutral', size);
 }
 
 const MARK_PATH = 'M18.8379 13.9711L8.84956 0.356086C8.30464 -0.386684 7.10438 0.128479 7.30103 1.02073L9.04686 8.94232C9.16268 9.46783 8.74887 9.96266 8.19641 9.9593L0.871032 9.91477C0.194934 9.91066 -0.223975 10.6293 0.126748 11.1916L7.69743 23.3297C7.99957 23.8141 7.73264 24.4447 7.16744 24.5816L5.40958 25.0076C4.70199 25.179 4.51727 26.0734 5.10186 26.4974L12.4572 31.8326C12.9554 32.194 13.6711 31.9411 13.8147 31.3529L15.8505 23.0152C16.0137 22.3465 15.3281 21.7801 14.6762 22.0452L13.0661 22.7001C12.5619 22.9052 11.991 22.6092 11.8849 22.0877L10.7521 16.5224C10.6486 16.014 11.038 15.5365 11.5704 15.5188L18.1639 15.2998C18.8529 15.2769 19.2383 14.517 18.8379 13.9711Z';

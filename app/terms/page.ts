@@ -22,13 +22,13 @@ export default function Terms() {
             <li><strong>cdn.zapstore.dev</strong> — the Blossom server for app files (APKs, icons, screenshots)</li>
           </ul>
           <p>By publishing events to <code>relay.zapstore.dev</code> or uploading files to <code>cdn.zapstore.dev</code>, you agree to these terms.</p>
-          <p>The Zapstore Android app, the <code>zsp</code> tool, and this website are open-source software you run yourself. These terms do not apply to a catalog you run.</p>
+          <p>The Zapstore Android app, the zsp tool, and this website are open-source software you run yourself. These terms do not apply to a catalog you run.</p>
 
           <h2 id="permitted-use">Permitted use</h2>
           <p>The catalog relay is for publishing Android apps and their metadata. You may publish open-source or proprietary apps, as long as they comply with these terms. Uploads are APKs up to 500 MB and images up to 500 KB. A file that no current listing names is deleted.</p>
 
           <h2 id="who-may-publish">Who may publish</h2>
-          <p>The catalog publishes apps it finds on public forges under its own key. A developer may also publish under their own key. Publishing by a new key requires a web of trust score above our threshold, or a one-time fee for a place on our publisher list. Every listing must include an <code>arm64-v8a</code> build. See the <a href="/docs/publish">publishing guide</a>.</p>
+          <p>The catalog publishes apps it finds on public forges under its own key. A developer may also publish under their own key. Publishing by a new key requires a web of trust score above our threshold, or a one-time fee for a place on our publisher list. Every listing must include an <code>arm64-v8a</code> build. See the <a href="/help/publish">publishing guide</a>.</p>
 
           <h2 id="app-identifiers">Android app identifiers</h2>
           <p>An Android app id (package name) names one app in the catalog. When more than one key publishes the same app id, the catalog shows one listing by a fixed rule: the newest version, and on a tie the key that has proven it holds the app's signing certificate (NIP-C1). We reserve the right to step in on disputes such as impersonation, squatting, or trademark claims, including by removing or restricting listings, at our sole discretion.</p>
@@ -59,7 +59,7 @@ export default function Terms() {
           <p>These services are provided as-is, without warranty of any kind. We do not guarantee uptime, availability, or data retention. We may modify or discontinue the services at any time.</p>
 
           <h2 id="data">What we keep</h2>
-          <p>The catalog relay keeps aggregate counts: catalog fetches per day, split by catalog version and Zapstore version, and downloads it serves per app per day. An app downloaded from its developer's own source is not counted. It stores no IP address, no device identifier, and no location. The Zapstore app sends no telemetry and reports nothing about what you install or search. Search on this website is not logged.</p>
+          <p>The catalog relay keeps aggregate counts: catalog fetches per day, split by catalog version and Zapstore version, and downloads it serves per app per day. An app downloaded from its developer's own source is not counted. It stores no IP address, no device identifier, and no location. The Zapstore app sends no telemetry and reports nothing about what you install or search. If you turn on bug reports, which are off by default, the app sends a report when it crashes or hits an error: the app version, the Android version, and where the error happened. A report holds no account, device identifier, or app list. It is encrypted to the Zapstore team and sent from a one-time key. Search on this website is not logged.</p>
           <p>This website counts page views with Simple Analytics. The script and the counts go through this site, and your IP address is not sent to them. A page view records the path, the referrer, the browser, the language, the time zone, and the screen size. It is not tied to an account, and it sets no cookie. A search query is not part of that record.</p>
 
           <h2 id="governing-law">Governing law</h2>

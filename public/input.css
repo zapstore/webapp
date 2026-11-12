@@ -130,6 +130,8 @@
   .about h1 { font-size: var(--text-figure); }
   .about h2 { font-size: var(--text-title-2); }
   .about h3, .about h4 { font-size: var(--text-title-3); }
+  /* Release notes sit in a card, under a label: their headings read as emphasis, not as page titles. */
+  .about.notes :where(h1, h2, h3, h4) { font-size: var(--text-body-lg); }
   .about a {
     color: var(--color-action-text);
     text-decoration: underline;
@@ -177,6 +179,107 @@
   }
   .about th { color: var(--color-text); font-weight: 600; }
   .about img { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+
+  /* Help articles: the .about text, plus callouts, numbered steps, phone screenshots and code with a copy button. */
+  .help-prose h2 { margin-top: 56px; }
+  .help-prose > h2:first-child { margin-top: 0; }
+  .help-prose ol { list-style: none; padding-left: 0; counter-reset: step; }
+  .help-prose ol > li {
+    counter-increment: step;
+    position: relative;
+    margin-top: 14px;
+    padding-left: 46px;
+  }
+  .help-prose ol > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 2px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-3);
+    color: var(--color-text);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 1;
+  }
+  .help-prose .callout {
+    --tone: var(--color-text-2);
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 12px;
+    margin: 24px 0 0;
+    padding: 15px 18px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-1);
+    font-size: var(--text-body);
+    line-height: 1.55;
+  }
+  .help-prose .callout-tip { --tone: var(--color-action-text); background: var(--color-action-tint); border-color: transparent; }
+  .help-prose .callout-warning { --tone: var(--color-warning); background: var(--color-warning-tint); border-color: transparent; }
+  .help-prose .callout-privacy { --tone: var(--color-verified); background: var(--color-verified-tint); border-color: transparent; }
+  .help-prose .callout-icon {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    fill: none;
+    stroke: var(--tone);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .help-prose .callout p { margin: 0; }
+  .help-prose .callout p + p { margin-top: 8px; }
+  .help-prose .callout-title { color: var(--tone); font-weight: 600; }
+  .help-prose .callout a { color: var(--color-action-text); }
+  .help-prose .phones {
+    display: flex;
+    gap: 18px;
+    margin: 28px 0 0;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .help-prose .phone { flex: 1 1 150px; min-width: 150px; max-width: 204px; margin: 0; scroll-snap-align: start; }
+  .help-prose .phone-frame {
+    display: block;
+    padding: 5px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #2a2a2e, #141416 45%, #1b1b1e);
+    box-shadow: inset 0 0 0 1px #ffffff17, 0 18px 40px #0000004d;
+  }
+  .help-prose .phone-screen {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 720 / 1600;
+    border-radius: 13px;
+    background: var(--color-canvas);
+  }
+  .help-prose .phone-screen img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .help-prose .phone-zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .help-prose .shot-zoom { margin: auto; padding: 0; border: 0; background: transparent; overflow: visible; }
+  .help-prose .shot-zoom::backdrop { background: rgb(0 0 0 / 72%); backdrop-filter: blur(6px); }
+  .help-prose .shot-zoom button { display: block; padding: 0; border: 0; background: none; cursor: zoom-out; }
+  .help-prose .shot-zoom img { display: block; width: auto; height: min(calc(100dvh - 48px), 1600px); max-width: calc(100vw - 32px); object-fit: contain; border-radius: 24px; }
+  .help-prose .phone figcaption { margin-top: 12px; color: var(--color-text-3); font-size: var(--text-label); line-height: 1.4; }
+  .help-prose .code-block { position: relative; margin-top: 19px; }
+  .help-prose .code-block pre { margin: 0; padding-right: 48px; }
+  .help-prose .code-block copy-button { position: absolute; top: 15px; right: 15px; }
+  .help-prose code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--color-text);
+  }
+  .help-prose pre code { font-size: 0.92em; }
 }
 
 /* The contour line field, faded toward its edges into `--lines-tone` (tone B unless the section sets one). */
@@ -185,6 +288,28 @@
     radial-gradient(120% 90% at 50% 40%, transparent 30%, var(--lines-tone, var(--color-tone-b)) 85%),
     url("/public/home/lines.svg") center / cover no-repeat,
     var(--lines-tone, var(--color-tone-b));
+}
+
+/* A navigation that is still waiting on the server. The router sets data-navigating
+   after 150ms, so a fast page never shows this. Grayscale, and gone when the page arrives. */
+html[data-navigating]::before {
+  content: "";
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  background: rgb(255 255 255 / 42%);
+  pointer-events: none;
+  animation: nav-line 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes nav-line {
+  0% { transform: scaleX(0); }
+  45% { transform: scaleX(0.42); }
+  100% { transform: scaleX(0.82); }
 }
 
 @media (prefers-reduced-motion: reduce) {

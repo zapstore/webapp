@@ -1,11 +1,14 @@
 import { html } from '@webjsdev/core';
+import { SITE_URL } from '#lib/links.ts';
 import { CARD, CONTAINER, brandMark, buttonClass } from '#lib/utils/ui.ts';
 
-const BADGE_HTML = `<a href="/">
-  <img src="/public/get-it-on-zapstore.svg" alt="Get it on Zapstore" height="60">
+const BADGE_SRC = `${SITE_URL}/public/get-it-on-zapstore.svg`;
+
+const BADGE_HTML = `<a href="${SITE_URL}">
+  <img src="${BADGE_SRC}" alt="Get it on Zapstore" height="60">
 </a>`;
 
-const BADGE_MD = `[![Get it on Zapstore](/public/get-it-on-zapstore.svg)](/)`;
+const BADGE_MD = `[![Get it on Zapstore](${BADGE_SRC})](${SITE_URL})`;
 
 export function assetsPage() {
   return html`
