@@ -64,7 +64,7 @@ bin:
 	bun build lib/vendor/applesauce-entry.ts --outfile=lib/vendor/applesauce.browser.js --format=esm --packages=bundle; \
 	cp -R app components modules lib db "$(BIN)/"; \
 	cp -R public/. "$(BIN)/public/"; \
-	cp package.json bun.lock env.ts tsconfig.json "$(BIN)/"; \
+	cp package.json bun.lock env.ts loopback.ts tsconfig.json "$(BIN)/"; \
 	find "$(BIN)" -name .DS_Store -delete; \
 	bun --bun tailwindcss -i ./public/input.css -o "$(BIN)/public/tailwind.css"; \
 	(cd "$(BIN)" && bun install --production --frozen-lockfile --ignore-scripts); \
@@ -77,7 +77,7 @@ bin:
 	unzip -q -o "$(BUN_ZIP)" -d "$(BUN_CACHE)/unpack-$(BUN_TARGET)"; \
 	install -m 0755 "$(BUN_CACHE)/unpack-$(BUN_TARGET)/$(BUN_TARGET)/bun" "$(BIN)/bun"; \
 	PKG="$(BIN)/package.json" bun -e 'const fs=require("node:fs"); const p=process.env.PKG; const j=JSON.parse(fs.readFileSync(p,"utf8")); if (j.webjs && j.webjs.start) delete j.webjs.start.before; if (j.webjs && j.webjs.start && Object.keys(j.webjs.start).length===0) delete j.webjs.start; fs.writeFileSync(p, JSON.stringify(j, null, 2)+"\n");'; \
-	printf '%s\n' '#!/bin/sh' 'set -eu' 'cd "$$(dirname "$$0")"' 'exec ./bun --bun ./node_modules/.bin/webjs start' > "$(BIN)/webapp"; \
+	printf '%s\n' '#!/bin/sh' 'set -eu' 'cd "$$(dirname "$$0")"' 'exec ./bun --preload ./loopback.ts --bun ./node_modules/.bin/webjs start' > "$(BIN)/webapp"; \
 	chmod 0755 "$(BIN)/webapp"
 
 darwin-arm64:
