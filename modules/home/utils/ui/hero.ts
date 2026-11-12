@@ -13,8 +13,9 @@ export function hero() {
     <section class="lp-hero" aria-labelledby="hero-heading">
       <div class="${CONTAINER} grid gap-12 lg:grid-cols-[minmax(0,1fr)_clamp(360px,32vw,460px)]">
         <div>
-          <h1 id="hero-heading">The private app store<br> <span class="mark">Android users deserve</span></h1>
-          <p class="lp-lead mt-6 max-w-[42ch] text-[20px]">Search and updates run on your phone. Every install is checked against its developer’s signature and scanned for trackers. Sign in only to comment and share.</p>
+          <h1 id="hero-heading"><span class="block">The most private</span> <span class="block">app store, <span class="mark">period.</span></span></h1>
+          <p class="lp-lead mt-6 max-w-[46ch] text-[20px]">Browse and search the entire catalog locally. Know who is behind every app and install with peace of mind.</p>
+          <p class="lp-lead mt-4 max-w-[46ch] text-[20px]">Fully open source and built on open protocols.</p>
           <div class="mt-9 flex flex-wrap gap-3">
             ${getZapstoreButton(buttonClass('primary', 'lg', 'max-sm:flex-1'), html`${icon('download', 'size-[18px]')}Download for Android`)}
             <a href="/apps" class=${buttonClass('outline', 'lg', 'max-sm:flex-1')}>Browse apps</a>
@@ -30,8 +31,8 @@ export function hero() {
       <div class="lp-stage">
         <div class="lp-device">
           <div class="lp-screen">
-            <img src="/public/home/screens/z-detail.webp" width="720" height="1600" fetchpriority="high"
-              alt="Zapstore on Android: the app page for Feather, with version, developer, screenshots, description and a zap card">
+            <img src="/public/home/screens/z-home.webp" width="720" height="1600" fetchpriority="high"
+              alt="Zapstore on Android: the home screen, with curated stacks and recent activity">
           </div>
         </div>
       </div>

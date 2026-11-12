@@ -1,5 +1,4 @@
 import type { FactPill } from '#modules/apps/facts.ts';
-import type { ActivityItem, StackCard } from '#modules/apps/types.ts';
 
 /** One app as the landing page shows it. */
 export interface LandingApp {
@@ -21,22 +20,7 @@ export interface LandingApp {
   certificates: number;
 }
 
-/** Zapstore's own newest APK, for the download overlay. */
-export interface ZapstoreApk {
-  version: string;
-  sizeLabel: string;
-  url: string;
-  sha256: string;
-  filename: string;
-  certificate: string;
-  /** Lowest Android version it installs on, such as "10". */
-  minAndroid: string;
-}
-
-/** What the home page's social tiles show, read from the catalog database. */
+/** Totals under the home page's social screenshots, read from the catalog database. */
 export interface SocialData {
-  zaps: ActivityItem[];
-  comments: ActivityItem[];
-  stacks: StackCard[];
   totals: { zaps: number; sats: number; comments: number; stacks: number };
 }

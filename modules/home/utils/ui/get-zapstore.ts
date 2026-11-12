@@ -1,8 +1,8 @@
 import { html } from '@webjsdev/core';
+import { ZAPSTORE_APK, apkSize } from '#lib/apk.ts';
 import { APK_SHARE_URL, APK_URL, DOWNLOAD_URL, GITHUB_URL } from '#lib/links.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { LINK, OVERLAY, brandMark, buttonClass, closeButton } from '#lib/utils/ui.ts';
-import type { ZapstoreApk } from '#modules/home/types.ts';
 
 const POPOVER_ID = 'get-zapstore';
 
@@ -16,8 +16,9 @@ export function getZapstoreButton(cls: string, content: unknown, label = '') {
 }
 
 /** The download overlay, rendered once by the root layout. Scan on desktop, tap on the phone. */
-export function getZapstorePopover(apk: ZapstoreApk | null) {
-  const meta = [apk?.version ? `v${apk.version}` : '', apk?.sizeLabel ?? '', apk?.minAndroid ? `Android ${apk.minAndroid}+` : ''].filter(Boolean);
+export function getZapstorePopover() {
+  const apk = ZAPSTORE_APK;
+  const meta = [`v${apk.version}`, apkSize(apk), `Android ${apk.minAndroid}+`];
   return html`
     <div id=${POPOVER_ID} popover aria-labelledby="get-zapstore-heading" class="w-[min(100%_-_24px,560px)] ${OVERLAY}">
       <div class="flex items-center gap-3 border-b border-line px-6 py-4">
@@ -34,34 +35,37 @@ export function getZapstorePopover(apk: ZapstoreApk | null) {
         <ol class="grid gap-3.5 text-body leading-normal text-text-2">
           ${step(1, html`<span class="md:hidden">Tap <b class="font-semibold text-text">Download APK</b> below.</span><span class="max-md:hidden">Scan the code with your Android phone’s camera.</span>`)}
           ${step(2, html`If Android asks, allow your browser to <b class="font-semibold text-text">install unknown apps</b>.`)}
-          ${step(3, html`Open Zapstore. The catalog comes with it, so it’s ready the moment you see it.`)}
+          ${step(3, html`Open Zapstore and finish the onboarding.`)}
         </ol>
       </div>
 
       <div class="grid gap-3 px-6 pb-6">
-        <a href=${APK_URL} class=${buttonClass('primary', 'lg', 'w-full')}>${icon('download', 'size-[18px]')}Download APK</a>
-        ${meta.length ? html`<p class="text-center text-caption text-text-3 tabular-nums">${meta.join(' · ')}</p>` : ''}
+        <a href=${APK_URL} data-no-router class=${buttonClass('primary', 'lg', 'w-full')}>${icon('download', 'size-[18px]')}Download APK</a>
+        <p class="text-center text-caption text-text-3 tabular-nums">${meta.join(' · ')}</p>
       </div>
 
       <div class="grid border-t border-line text-body">
-        ${apk?.sha256 ? html`
+        ${html`
           <details class="group border-b border-line">
             <summary class="flex cursor-pointer items-center gap-2 px-6 py-3.5 text-text-2 transition-colors duration-140 hover:text-text">
               Verify the download
               ${icon('chevron-right', 'ml-auto size-4 transition-transform duration-140 group-open:rotate-90')}
             </summary>
             <div class="grid gap-4 px-6 pb-5 text-caption leading-normal text-text-2">
-              <p>On a computer, run <code class="rounded-xs bg-surface-2 px-1.5 py-0.5 text-label font-medium text-text tabular-nums">shasum -a 256 ${apk.filename}</code>. It should print:
+              <p>On a computer, run <code class="rounded-xs bg-surface-2 px-1.5 py-0.5 text-label font-medium text-text tabular-nums">shasum -a 256 &lt;the file you downloaded&gt;</code>. It should print:
                 <code class=${HASH}>${apk.sha256}</code>
               </p>
-              ${apk.certificate ? html`
+              <p>If you have zsp, Zapstore’s publishing tool, <code class="rounded-xs bg-surface-2 px-1.5 py-0.5 text-label font-medium text-text tabular-nums">zsp utils extract-apk &lt;the file you downloaded&gt;</code> works too. Its <code class="text-text">hash</code> should be the same SHA-256:
+                <code class=${HASH}>${apk.sha256}</code>
+              </p>
+              ${html`
                 <p>On the phone, <a href="https://github.com/soupslurpr/AppVerifier" class="font-medium ${LINK}">AppVerifier</a> should show this signing certificate:
                   <code class=${HASH}>${apk.certificate}</code>
                 </p>
-              ` : ''}
+              `}
             </div>
           </details>
-        ` : ''}
+        `}
         <a href=${GITHUB_URL} class="flex items-center gap-2 border-b border-line px-6 py-3.5 text-text-2 transition-colors duration-140 hover:text-text">
           ${icon('github', 'size-[18px]')}Source code${icon('chevron-right', 'ml-auto size-4')}
         </a>

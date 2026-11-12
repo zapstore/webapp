@@ -8,8 +8,8 @@ export function saying(posts: Voice[]) {
   return html`
     <section class="overflow-hidden py-24 md:py-32" aria-labelledby="saying-heading">
       <div class="${CONTAINER}">
-        <h2 id="saying-heading" class="lp-section-title">What people are <span class="mark">saying</span></h2>
-        <p class="mt-4 max-w-[42ch] text-[21px] leading-[1.5] text-text-2">Unedited public posts from people who use and publish on Zapstore.</p>
+        <h2 id="saying-heading" class="lp-section-title">In their own words</h2>
+        <p class="mt-4 text-[21px] leading-[1.5] text-text-2">Unedited public posts from thousands of daily users and the developers who publish here.</p>
       </div>
       <div class="mt-10 overflow-x-auto [scrollbar-width:none] md:overflow-hidden md:[mask-image:linear-gradient(90deg,transparent,#000_7%,#000_93%,transparent)] [&::-webkit-scrollbar]:hidden">
         <div class="flex w-max gap-5 px-5 pb-2 md:animate-marquee md:px-0 md:[animation-duration:80s] md:hover:[animation-play-state:paused]">

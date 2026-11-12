@@ -3,9 +3,9 @@ import '#modules/home/components/step-runway.ts';
 import { CONTAINER } from '#lib/utils/ui.ts';
 
 const STEPS = [
-  { title: html`See who <span class="mark">signed</span> it`, body: 'Every app shows its verified author and where the source lives, plus a report on trackers, ads, Google services and permissions, in plain words.', screen: 'z-detail-more' },
-  { title: html`Trust a developer <span class="mark">once</span>`, body: 'Approve a developer one time. Their other apps install without the extra step.', screen: 'z-trust' },
-  { title: html`Checked <span class="mark">before</span> it installs`, body: 'Each download is matched to the developer’s signed release. If it doesn’t match, it doesn’t install.', screen: 'z-download' },
+  { title: 'Who published it', body: 'Developers claim their apps by cryptographically linking the Android key that signs them to their Zapstore pubkey. From then on, every release carries their name, and you see the developer’s web of trust before you install.', screen: 'z-install' },
+  { title: 'Scanned for you', body: 'The catalog relay inspects every release file, so you don’t have to take the developer’s word for it. The report flags things like trackers, ads, and Google services, and explains every permission in plain words.', screen: 'z-report' },
+  { title: 'Checked before it installs', body: 'Your phone verifies the file’s hash against the signed listing, and its signing certificate against the developer’s claim and the version you already have. If anything doesn’t match, nothing installs.', screen: 'z-download' },
 ];
 
 /** Three steps beside one pinned device on a scroll runway,  */
@@ -13,7 +13,7 @@ export function provenance() {
   return html`
     <section id="security" class="bg-canvas py-24 md:py-32" aria-labelledby="security-heading">
       <div class="${CONTAINER} grid justify-items-center text-center">
-        <h2 id="security-heading" class="lp-section-title max-w-[17ch]">Know who made it <span class="mark">before</span> you install</h2>
+        <h2 id="security-heading" class="lp-section-title"><span class="block">Know who made it</span> <span class="mark block">and exactly what it does</span></h2>
       </div>
       <step-runway class="lp-steps">
         <div class="${CONTAINER} lp-steps-pin">
