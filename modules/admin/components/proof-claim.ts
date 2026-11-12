@@ -1,6 +1,6 @@
 import { WebComponent, html, signal } from '@webjsdev/core';
 import { icon } from '#lib/utils/icons.ts';
-import { LINK, OVERLAY, buttonClass, closeButton } from '#lib/utils/ui.ts';
+import { LINK, OVERLAY, OVERLAY_SCROLL, buttonClass, closeButton } from '#lib/utils/ui.ts';
 import { SignInNeeded, pairedSigner, sendToCatalog } from '#modules/apps/utils/compose.ts';
 import { accountHint } from '../utils/account.ts';
 import { readDev, type Dev } from '../utils/app-dev.ts';
@@ -199,8 +199,8 @@ class ProofClaim extends WebComponent({ ident: String, name: String, claimed: Bo
     return html`
       <button type="button" popovertarget=${id} class=${buttonClass(renew ? 'tonal' : 'primary', 'sm')}>${icon('key', 'size-4')}${label}</button>
       <div id=${id} popover aria-labelledby=${`${id}-heading`} @toggle=${this.onToggle} class="w-[min(100%_-_24px,640px)] ${OVERLAY}">
-        <div class="relative p-5 md:p-6">
-          ${closeButton(id, 'absolute top-3 right-3')}
+        ${closeButton(id, 'absolute top-3 right-3')}
+        <div class="p-5 md:p-6 ${OVERLAY_SCROLL}">
           <h2 id=${`${id}-heading`} class="pr-10 text-title-3">${renew ? 'Renew your claim' : `Claim ${this.name || 'this app'}`}</h2>
           <p class="mt-1 text-body-sm leading-[1.5] text-text-2">${renew ? 'Sign a new proof, valid for two more years.' : 'Cryptographically prove that you hold the key that signs this app. Your key stays on your machine.'}</p>
           ${this.body(renew)}

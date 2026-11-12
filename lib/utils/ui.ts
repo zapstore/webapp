@@ -32,18 +32,25 @@ export const CARD_TITLE = 'text-title-4';
 /** A link inside running text: action-text with a faint underline that firms on hover. */
 export const LINK = 'text-action-text underline decoration-action-text/40 underline-offset-3 transition-colors duration-140 hover:decoration-current';
 
-/** A centered sheet over a blurred scrim, for a native popover. The caller sets its width. */
-export const OVERLAY = `m-auto max-h-[calc(100dvh_-_24px)] overflow-y-auto rounded-xl border border-line-strong bg-surface-1 p-0 text-text shadow-float
+/**
+ * A centered sheet over a blurred scrim, for a native popover. The caller sets its width.
+ * The popover does not scroll. A transformed top-layer box drops the touch on phones and the
+ * page behind it moves. The content sits in {@link OVERLAY_SCROLL}.
+ */
+export const OVERLAY = `relative m-auto flex max-h-[calc(100dvh_-_24px)] flex-col overflow-hidden rounded-xl border border-line-strong bg-surface-1 p-0 text-text shadow-float
   opacity-0 translate-y-3 scale-[0.98] transition-[opacity,translate,scale,display,overlay] duration-220 ease-expo transition-discrete
   open:opacity-100 open:translate-y-0 open:scale-100 starting:open:opacity-0 starting:open:translate-y-3 starting:open:scale-[0.98]
   backdrop:bg-black/0 backdrop:backdrop-blur-none backdrop:transition-[background-color,backdrop-filter,display,overlay] backdrop:duration-220 backdrop:transition-discrete
   open:backdrop:bg-black/60 open:backdrop:backdrop-blur-[6px] starting:open:backdrop:bg-black/0 starting:open:backdrop:backdrop-blur-none`;
 
+/** The scrolling part of an overlay. The sheet and its close button stay put. */
+export const OVERLAY_SCROLL = 'min-h-0 overflow-y-auto overscroll-contain';
+
 /** The 36px round close button of an overlay. `cls` places it. */
 export function closeButton(popover: string, cls: string) {
   return html`
     <button type="button" popovertarget=${popover} popovertargetaction="hide" aria-label="Close"
-      class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-text-2 transition-colors duration-140 hover:bg-surface-3 hover:text-text ${cls}">
+      class="z-10 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-inherit text-text-2 transition-colors duration-140 hover:bg-surface-3 hover:text-text ${cls}">
       ${icon('plus', 'size-5 rotate-45')}
     </button>
   `;

@@ -4,7 +4,7 @@ import '#modules/admin/components/proof-claim.ts';
 import { CATALOG_RELAY_HOST } from '#lib/links.ts';
 import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
-import { LINK, OVERLAY, badge, closeButton, factBadge, verifiedMark } from '#lib/utils/ui.ts';
+import { LINK, OVERLAY, OVERLAY_SCROLL, badge, closeButton, factBadge, verifiedMark } from '#lib/utils/ui.ts';
 import type { AppPage } from '#modules/apps/types.ts';
 import { dateLabel } from '#modules/apps/utils/format.ts';
 import { sourceLine } from '#modules/apps/utils/ui/source.ts';
@@ -150,8 +150,8 @@ export function unclaimedDialog(app: AppPage) {
   const signer = app.developerListed ? app.signer : null;
   return html`
     <div id=${UNCLAIMED_ID} popover aria-labelledby="unclaimed-heading" class="w-[min(100%_-_24px,460px)] ${OVERLAY}">
-      <div class="relative p-5 md:p-6">
-        ${closeButton(UNCLAIMED_ID, 'absolute top-3 right-3')}
+      ${closeButton(UNCLAIMED_ID, 'absolute top-3 right-3')}
+      <div class="p-5 md:p-6 ${OVERLAY_SCROLL}">
         <div class="flex items-center gap-2.5 pr-10">
           <span class="text-warning">${icon('alert', 'size-7')}</span>
           <h2 id="unclaimed-heading" class="text-title-3">Unclaimed app</h2>
@@ -179,8 +179,8 @@ export function verifiedDialog(app: AppPage) {
   const certificate = app.release?.certificate ?? '';
   return html`
     <div id=${VERIFIED_ID} popover aria-labelledby="verified-heading" class="w-[min(100%_-_24px,760px)] ${OVERLAY}">
-      <div class="relative p-5 md:p-6">
-        ${closeButton(VERIFIED_ID, 'absolute top-3 right-3')}
+      ${closeButton(VERIFIED_ID, 'absolute top-3 right-3')}
+      <div class="p-5 md:p-6 ${OVERLAY_SCROLL}">
         <div class="flex items-center gap-2.5 pr-10">
           ${verifiedMark('size-7')}
           <h2 id="verified-heading" class="text-title-3">Claimed by the developer</h2>

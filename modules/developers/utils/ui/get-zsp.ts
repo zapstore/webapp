@@ -2,7 +2,7 @@ import { html } from '@webjsdev/core';
 import '#components/copy-button.ts';
 import { ZSP_URL } from '#lib/links.ts';
 import { icon } from '#lib/utils/icons.ts';
-import { OVERLAY, brandMark, buttonClass, closeButton } from '#lib/utils/ui.ts';
+import { OVERLAY, OVERLAY_SCROLL, brandMark, buttonClass, closeButton } from '#lib/utils/ui.ts';
 import { ZSP_BINARIES, ZSP_VERSION, zspSize, zspUrl } from '#lib/zsp.ts';
 
 const POPOVER_ID = 'get-zsp';
@@ -23,11 +23,12 @@ export function getZspPopover() {
   const meta = [`v${ZSP_VERSION}`, 'macOS and Linux'];
   return html`
     <div id=${POPOVER_ID} popover aria-labelledby="get-zsp-heading" class="w-[min(100%_-_24px,560px)] ${OVERLAY}">
-      <div class="flex items-center gap-3 border-b border-line px-6 py-4">
+      <div class="flex shrink-0 items-center gap-3 border-b border-line px-6 py-4">
         ${brandMark(28)}
         <h2 id="get-zsp-heading" class="text-title-4">Get zsp</h2>
         ${closeButton(POPOVER_ID, 'ml-auto')}
       </div>
+      <div class=${OVERLAY_SCROLL}>
 
       <div class="grid gap-4 p-6">
         <ol class="grid gap-3.5 text-body leading-normal text-text-2">
@@ -70,6 +71,7 @@ export function getZspPopover() {
         <a href=${RELEASES_URL} class="flex items-center gap-2 px-6 py-3.5 text-text-2 transition-colors duration-140 hover:text-text">
           All releases and notes${icon('chevron-right', 'ml-auto size-4')}
         </a>
+      </div>
       </div>
     </div>
   `;

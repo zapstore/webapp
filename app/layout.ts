@@ -42,6 +42,44 @@ export default async function RootLayout({ children, url }: LayoutProps) {
       }, true);
     </script>
     <script>
+      // A phone sends a drag on a transformed popover to the page behind it. Hold the page
+      // still while a popover or dialog is open, and put the scroll back when the last one closes.
+      if (!document.documentElement.dataset.sheetLock) {
+        document.documentElement.dataset.sheetLock = '';
+        let held = null;
+        const sync = () => {
+          const open = document.querySelector(':popover-open, dialog[open]');
+          const body = document.body;
+          if (open) {
+            if (held !== null) return;
+            held = window.scrollY;
+            body.style.position = 'fixed';
+            body.style.top = '-' + held + 'px';
+            body.style.left = '0';
+            body.style.right = '0';
+            body.style.width = '100%';
+          } else if (held !== null) {
+            const y = held;
+            held = null;
+            body.style.position = '';
+            body.style.top = '';
+            body.style.left = '';
+            body.style.right = '';
+            body.style.width = '';
+            // The popover close resets the scroll in this turn. Put it back on the next frame,
+            // instantly: the page's smooth scrolling would otherwise glide there from the top.
+            requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+          }
+        };
+        document.addEventListener('toggle', (e) => {
+          const t = e.target;
+          if (!(t instanceof HTMLElement)) return;
+          if (!t.hasAttribute('popover') && t.tagName !== 'DIALOG') return;
+          queueMicrotask(sync);
+        }, true);
+      }
+    </script>
+    <script>
       if ('serviceWorker' in navigator) {
         addEventListener('load', () => {
           const tag = document.querySelector('script[type="importmap"]');

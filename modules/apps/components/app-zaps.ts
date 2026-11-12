@@ -2,7 +2,7 @@ import { WebComponent, html, signal } from '@webjsdev/core';
 import { CATALOG_RELAY_URL } from '#lib/links.ts';
 import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
-import { OVERLAY, buttonClass, closeButton } from '#lib/utils/ui.ts';
+import { OVERLAY, OVERLAY_SCROLL, buttonClass, closeButton } from '#lib/utils/ui.ts';
 import '#modules/apps/components/zap-dialog.ts';
 import { ZAP_ID, openZap } from '#modules/apps/components/zap-dialog.ts';
 import { parseAnchor } from '#modules/apps/social-tags.ts';
@@ -106,11 +106,11 @@ class AppZaps extends WebComponent({ ident: String, coordinates: String, lists: 
       </button>
       </div>
       <div id=${LIST} popover aria-labelledby="zappers-heading" class="w-[min(100%_-_24px,460px)] ${OVERLAY}">
-        <div class="flex items-center gap-3 border-b border-line px-5 py-4">
+        <div class="flex shrink-0 items-center gap-3 border-b border-line px-5 py-4">
           <h2 id="zappers-heading" class="min-w-0 truncate text-title-4">Zapped by ${plural(zappers.length)}</h2>
           ${closeButton(LIST, 'ml-auto')}
         </div>
-        <ul class="max-h-[min(60dvh,520px)] overflow-y-auto px-2 py-2">
+        <ul class="max-h-[min(60dvh,520px)] px-2 py-2 ${OVERLAY_SCROLL}">
           ${zappers.map((z) => html`
             <li>
               <a href=${z.npub ? `/profile/${z.npub}` : '#'} class="flex min-h-12 items-center gap-3 rounded-md px-3 py-2 transition-colors duration-140 hover:bg-surface-2">

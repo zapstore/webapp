@@ -1,6 +1,6 @@
 import { WebComponent, html, signal } from '@webjsdev/core';
 import { icon } from '#lib/utils/icons.ts';
-import { OVERLAY, buttonClass, closeButton } from '#lib/utils/ui.ts';
+import { OVERLAY, OVERLAY_SCROLL, buttonClass, closeButton } from '#lib/utils/ui.ts';
 import { SignInNeeded, sendToCatalog } from '#modules/apps/utils/compose.ts';
 import { changed, editedListing, formOf, LIMITS, problem, type ListingForm } from '../utils/listing.ts';
 import { readDev, type Dev } from '../utils/app-dev.ts';
@@ -120,8 +120,8 @@ class AppEdit extends WebComponent({ ident: String, name: String }) {
     return html`
       <button type="button" popovertarget=${id} class=${buttonClass('tonal', 'sm')}>${icon('pencil', 'size-4')}Edit listing</button>
       <div id=${id} popover aria-labelledby=${`${id}-heading`} @toggle=${this.onToggle} class="w-[min(100%_-_24px,620px)] ${OVERLAY}">
-        <div class="relative p-5 md:p-6">
-          ${closeButton(id, 'absolute top-3 right-3')}
+        ${closeButton(id, 'absolute top-3 right-3')}
+        <div class="p-5 md:p-6 ${OVERLAY_SCROLL}">
           <h2 id=${`${id}-heading`} class="pr-10 text-title-3">Edit ${this.name || 'listing'}</h2>
           <p class="mt-1 text-body-sm text-text-2">You hold this app’s signing key, so you can change how it is listed. Your Nostr key signs the change.</p>
           ${this.body()}

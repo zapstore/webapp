@@ -3,7 +3,7 @@ import { renderSVG } from 'uqr';
 import { accountHint } from '#modules/admin/utils/account.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { npubEncode, shortNpub } from '#lib/utils/npub.ts';
-import { OVERLAY, buttonClass, chipClass, closeButton } from '#lib/utils/ui.ts';
+import { OVERLAY, OVERLAY_SCROLL, buttonClass, chipClass, closeButton } from '#lib/utils/ui.ts';
 import { openSignIn } from '#modules/admin/components/sign-in-dialog.ts';
 import { parseAnchor } from '#modules/apps/social-tags.ts';
 import { compactSats, satsLabel } from '#modules/apps/utils/format.ts';
@@ -205,8 +205,8 @@ class ZapDialog extends WebComponent({ anchor: String, payee: String, catalog: B
     if (!parseAnchor(this.anchor) || !this.payee) return html``;
     return html`
       <div id=${ZAP_ID} popover aria-labelledby="zap-heading" @toggle=${this.onToggle} class="w-[min(100%_-_24px,440px)] ${OVERLAY} rounded-[28px]! bg-surface-2!">
-        <div class="relative px-5 pt-5 pb-5">
-          ${closeButton(ZAP_ID, 'absolute top-3 right-3')}
+        ${closeButton(ZAP_ID, 'absolute top-3 right-3')}
+        <div class="px-5 pt-5 pb-5 ${OVERLAY_SCROLL}">
           <h2 id="zap-heading" class="mb-3 pr-10 text-title-3">Zap ${this.name || 'this app'}</h2>
           ${this.body(this.step.get())}
         </div>

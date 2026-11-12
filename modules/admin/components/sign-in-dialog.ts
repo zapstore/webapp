@@ -2,7 +2,7 @@ import { WebComponent, html, signal } from '@webjsdev/core';
 import { createRef, ref } from '@webjsdev/core/directives';
 import { icon } from '#lib/utils/icons.ts';
 import type { RemoteSigner } from '#lib/utils/nostr/nip46.ts';
-import { OVERLAY, buttonClass, closeButton } from '#lib/utils/ui.ts';
+import { OVERLAY, OVERLAY_SCROLL, buttonClass, closeButton } from '#lib/utils/ui.ts';
 import { leaveSignIn, signInWithBunker, signInWithExtension } from '../utils/sign-in.ts';
 
 export const SIGN_IN_ID = 'sign-in-dialog';
@@ -69,8 +69,8 @@ class SignInDialog extends WebComponent({}) {
     const error = this.error.get();
     return html`
       <div id=${SIGN_IN_ID} popover aria-labelledby="sign-in-heading" @toggle=${this.onToggle} class="w-[min(100%_-_24px,520px)] ${OVERLAY}">
-        <div class="relative p-5 md:p-6">
-          ${closeButton(SIGN_IN_ID, 'absolute top-3 right-3')}
+        ${closeButton(SIGN_IN_ID, 'absolute top-3 right-3')}
+        <div class="p-5 md:p-6 ${OVERLAY_SCROLL}">
           <h2 id="sign-in-heading" class="pr-10 text-title-3">Sign in</h2>
           <p class="mt-1 text-body-sm text-text-2">Connect your Nostr profile to comment, zap and manage your apps.</p>
           ${step === 'choose' ? html`

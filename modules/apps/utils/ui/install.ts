@@ -1,7 +1,7 @@
 import { html } from '@webjsdev/core';
 import { renderSVG } from 'uqr';
 import { APK_SHARE_URL, APK_URL, SITE_URL } from '#lib/links.ts';
-import { OVERLAY, appTile, buttonClass, closeButton } from '#lib/utils/ui.ts';
+import { OVERLAY, OVERLAY_SCROLL, appTile, buttonClass, closeButton } from '#lib/utils/ui.ts';
 import type { AppPage } from '#modules/apps/types.ts';
 
 const MODAL_ID = 'install-app';
@@ -10,7 +10,10 @@ const STEP_TITLE = 'text-body-lg font-semibold';
 
 /** Install with Zapstore opens the two-step overlay. A name reads "Install <name> with Zapstore"; none reads "Install with Zapstore". */
 export function installButton(name = '', cls = buttonClass('primary', 'md', 'px-5! text-body-sm! max-md:w-full')) {
-  return html`<button type="button" popovertarget=${MODAL_ID} class=${cls}>${name ? `Install ${name} with Zapstore` : 'Install with Zapstore'}</button>`;
+  const label = name ? `Install ${name} with Zapstore` : 'Install with Zapstore';
+  // A long name stays inside the button. The shared button is one line at a fixed height, which paints past its edges.
+  const fit = name ? 'block! h-auto! max-w-full min-h-11 w-fit min-w-0! py-2.5 text-center whitespace-normal! md:h-auto! md:min-h-10' : '';
+  return html`<button type="button" popovertarget=${MODAL_ID} class="${cls} ${fit}"><span class="[overflow-wrap:anywhere]">${label}</span></button>`;
 }
 
 /** A QR code for a URL, as an inline image. The quiet zone is part of the drawing. */
@@ -56,8 +59,8 @@ export function installModal(app: AppPage) {
   const pageUrl = `${SITE_URL}/apps/${encodeURIComponent(app.ident)}`;
   return html`
     <div id=${MODAL_ID} popover aria-labelledby="install-heading" class="w-[min(100%_-_24px,512px)] ${OVERLAY}">
-      <div class="relative p-5 md:p-6">
-        ${closeButton(MODAL_ID, 'absolute top-3 right-3')}
+      ${closeButton(MODAL_ID, 'absolute top-3 right-3')}
+      <div class="p-5 md:p-6 ${OVERLAY_SCROLL}">
         <div class="flex justify-center">${appTile(app, 72)}</div>
         <h2 id="install-heading" class="mt-4 mb-5 text-center text-figure">Install ${app.name}</h2>
 
