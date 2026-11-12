@@ -86,6 +86,10 @@ export interface ArtifactsView {
   current: boolean;
   security: SecurityView | null;
   rawSecurity: string;
+  quality: '' | 'ok' | 'degraded' | 'failed';
+  note: string;
+  /** How long the last enrich took, in milliseconds. 0 when it was not timed. */
+  took: number;
 }
 
 export interface IndexerSource {
@@ -190,7 +194,8 @@ export interface PublisherDetail {
   extra: C1View[];
 }
 
-export type AppsFilter = '' | 'missing' | 'unlisted';
+/** 'issues' is every listed app whose last enrich failed or fell back. */
+export type AppsFilter = '' | 'issues' | 'degraded' | 'failed' | 'unlisted';
 
 export interface AdminAppRow {
   id: string;
@@ -199,6 +204,10 @@ export interface AdminAppRow {
   updated: number;
   listed: boolean;
   enriched: boolean;
+  quality: '' | 'ok' | 'degraded' | 'failed';
+  note: string;
+  /** How long the last enrich took, in milliseconds. 0 when it was not timed. */
+  took: number;
   c1: boolean;
 }
 
@@ -210,6 +219,10 @@ export interface AppsView {
   offset: number;
   next: number | null;
   prev: number | null;
-  counts: { listed: number; enriched: number; missing: number; unlisted: number };
+  counts: { listed: number; enriched: number; degraded: number; failed: number; issues: number; unlisted: number };
   hasArtifacts: boolean;
+  /** False when artifacts.db has no quality column yet. */
+  hasQuality: boolean;
+  /** False when artifacts.db has no took_ms column yet, so no run was timed. */
+  hasTook: boolean;
 }

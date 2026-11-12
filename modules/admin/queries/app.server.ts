@@ -1,4 +1,5 @@
 import { artifactsDB, blossomDB, int, rows, text } from '#db/relay.server.ts';
+import { appQuality } from './relay.server.ts';
 import { indexerApp } from './indexer.server.ts';
 import { securityView } from '#modules/apps/facts.ts';
 import { c1Proofs } from './proofs.server.ts';
@@ -134,6 +135,7 @@ function artifacts(id: string, shown: ReleaseView | null, license: string): Arti
   if (!r) return null;
   const apk = text(r, 'apk');
   const raw = text(r, 'security').trim();
+  const stamp = appQuality()?.byId.get(id);
   return {
     about: text(r, 'about').trim(),
     queries: text(r, 'queries').split('\n').map((l) => l.trim()).filter(Boolean),
@@ -143,6 +145,9 @@ function artifacts(id: string, shown: ReleaseView | null, license: string): Arti
     current: !!shown && !!apk && shown.assets.some((a) => a.hash === apk),
     security: raw ? securityView(raw, license) : null,
     rawSecurity: raw,
+    quality: stamp?.quality ?? '',
+    note: stamp?.note ?? '',
+    took: stamp?.took ?? 0,
   };
 }
 

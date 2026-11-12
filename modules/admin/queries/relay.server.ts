@@ -124,6 +124,36 @@ export function enrichedIds(): Set<string> | null {
   return new Set(rows(db, 'SELECT id FROM app').map((r) => text(r, 'id')));
 }
 
+export type EnrichQuality = 'ok' | 'degraded' | 'failed';
+
+export interface AppQuality {
+  /** False when this artifacts.db was written before quality was stored. */
+  recorded: boolean;
+  /** False when this artifacts.db was written before run durations were stored. */
+  timed: boolean;
+  byId: Map<string, { quality: EnrichQuality; note: string; took: number }>;
+}
+
+function hasColumn(db: NonNullable<ReturnType<typeof artifactsDB>>, column: string): boolean {
+  return rows(db, `SELECT 1 AS ok FROM pragma_table_info('app') WHERE name = ?`, column).length > 0;
+}
+
+/** How the last enrich finished and how long it took, or null when artifacts.db is missing. */
+export function appQuality(): AppQuality | null {
+  const db = artifactsDB();
+  if (!db) return null;
+  const byId = new Map<string, { quality: EnrichQuality; note: string; took: number }>();
+  if (!hasColumn(db, 'quality')) return { recorded: false, timed: false, byId };
+  const timed = hasColumn(db, 'took_ms');
+  const took = timed ? 'took_ms' : '0 AS took_ms';
+  for (const r of rows(db, `SELECT id, quality, quality_note, ${took} FROM app WHERE quality IN ('ok', 'degraded', 'failed')`)) {
+    const quality = text(r, 'quality');
+    if (quality !== 'ok' && quality !== 'degraded' && quality !== 'failed') continue;
+    byId.set(text(r, 'id'), { quality, note: text(r, 'quality_note'), took: int(r, 'took_ms') });
+  }
+  return { recorded: true, timed, byId };
+}
+
 export function proofActive(ev: StoredEvent, at: number): boolean {
   if (ev.tags.some((t) => t[0] === 'revoked')) return false;
   const expiry = Number(tagOf(ev.tags, 'expiry'));

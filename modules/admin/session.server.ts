@@ -3,7 +3,7 @@ import { notFound, redirect } from '@webjsdev/core';
 import { cookies } from '@webjsdev/server';
 import { isStaff, roleOf, sessionSecret, signInEnabled, type Role } from './keys.server.ts';
 
-export const COOKIE = 'zs_admin';
+export const COOKIE = 'zs_dash';
 const MAX_AGE = 12 * 60 * 60;
 const CHALLENGE_AGE = 5 * 60;
 
@@ -47,6 +47,13 @@ export function currentSession(): AdminSession | null {
   return readSessionValue(cookies().get(COOKIE));
 }
 
+/** Dashboard gate for any signed-in key: no session goes to sign-in. */
+export function requireSession(): AdminSession {
+  const session = currentSession();
+  if (!session) throw redirect('/sign-in');
+  return session;
+}
+
 /** Admin page gate: no session goes to sign-in; a key that is not staff gets 404. */
 export function requireStaff(): AdminSession {
   const session = currentSession();
@@ -62,11 +69,11 @@ export function staffSession(): AdminSession | null {
 }
 
 export function sessionCookie(value: string, secure: boolean): string {
-  return `${COOKIE}=${value}; Path=/admin; Max-Age=${MAX_AGE}; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
+  return `${COOKIE}=${value}; Path=/dashboard; Max-Age=${MAX_AGE}; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
 }
 
 export function clearedCookie(secure: boolean): string {
-  return `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
+  return `${COOKIE}=; Path=/dashboard; Max-Age=0; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`;
 }
 
 const used = new Map<string, number>();

@@ -27,6 +27,10 @@ test('arguments are checked per op', () => {
   assert.match(checkArgs('seal', { from: '3', filter: 'com.a' }), /filter empty/);
   assert.match(checkArgs('delete-bundle', { from: '01', to: '2' }), /snapshot number/);
   assert.match(checkArgs('enrich', { app: 'com.a/../b' }), /app id/);
+  assert.equal(checkArgs('delete-app', { app: 'com.example.app' }), '');
+  assert.match(checkArgs('delete-app', {}), /app is required/);
+  assert.match(checkArgs('delete-app', { app: 'com.a/../b' }), /app id/);
+  assert.match(checkArgs('delete-app', { app: 'com.a', id: key }), /does not take id/);
   assert.match(checkArgs('cancel', { job: '-1' }), /job/);
   assert.match(checkArgs('unban-hash', { hash: 'A'.repeat(64) }), /hash/);
 });
@@ -41,5 +45,5 @@ test('a signed command reads back, and any change to its tags is refused', () =>
   assert.equal(commandFrom(relay, { ...event, kind: 1 }), null, 'kind');
   assert.equal(commandFrom(relay, { ...event, tags: [...event.tags, ['note', 'x']] }), null, 'extra tag');
   assert.equal(commandFrom(relay, { ...event, tags: [event.tags[1]!, event.tags[0]!, ...event.tags.slice(2)] }), null, 'order');
-  assert.equal(commandFrom(relay, { ...event, tags: [['u', 'https://zapstore.dev/admin/api/session'], ...event.tags.slice(1)] }), null, 'sign-in url');
+  assert.equal(commandFrom(relay, { ...event, tags: [['u', 'https://zapstore.dev/dashboard/api/session'], ...event.tags.slice(1)] }), null, 'sign-in url');
 });

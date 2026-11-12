@@ -51,6 +51,45 @@ export function mono(value: string, cls = '') {
   return html`<code class="font-sans text-caption tabular-nums break-all text-text-2 ${cls}">${value}</code>`;
 }
 
+/** A data table column. `cls` sets its width and alignment; the caller repeats nothing on the body cells, which take the column's width from the head. */
+export interface Column {
+  label: string;
+  cls?: string;
+}
+
+// A table narrower than its columns either hides a cell behind a sideways
+// scroll or squeezes the text into a ribbon. Neither is readable on a phone,
+// so below `md` the table stops being one: every row becomes a stacked block
+// with its own cells under each other, the head is dropped, and each short
+// value carries the column name it lost. The same markup does both.
+
+/** One row. Stacked and separated by its own rule once the table has collapsed. */
+export const TR = 'max-md:block max-md:border-b max-md:border-line max-md:py-4 max-md:last:border-b-0';
+
+/** One body cell. Cells align to the top so a tall one does not centre its short neighbours. */
+export const TD = 'border-b border-line px-3 py-3 align-top first:pl-0 last:pr-0 max-md:block max-md:border-b-0 max-md:px-0 max-md:py-0.5';
+
+/** The column name, shown only where the table has collapsed and the head is gone. */
+export function cellLabel(label: string) {
+  return html`<span class="mr-2 hidden text-caption text-text-3 max-md:inline">${label}</span>`;
+}
+
+/** A table of records. Sideways scrolling is the desktop fallback for a window narrower than the columns; the head stays put while a long list scrolls down. */
+export function table(columns: Column[], body: unknown) {
+  return html`
+    <div class="-mx-3 px-3 md:overflow-x-auto">
+      <table class="w-full border-collapse text-body-sm max-md:block md:min-w-[880px]">
+        <thead class="max-md:hidden">
+          <tr>
+            ${columns.map((c) => html`<th scope="col" class="sticky top-0 z-1 border-b border-line-strong bg-canvas px-3 py-2 text-left text-caption font-medium whitespace-nowrap text-text-3 first:pl-0 last:pr-0 ${c.cls ?? ''}">${c.label}</th>`)}
+          </tr>
+        </thead>
+        <tbody class="max-md:block">${body}</tbody>
+      </table>
+    </div>
+  `;
+}
+
 export function filterChips(items: { label: string; count?: number; href: string; selected: boolean }[]) {
   return html`
     <nav class="flex flex-wrap gap-2" aria-label="Filter">

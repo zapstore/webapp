@@ -1,7 +1,8 @@
 import { redirect } from '@webjsdev/core';
-import { requireStaff } from '#modules/admin/session.server.ts';
 
-export default function Admin() {
-  requireStaff();
-  throw redirect('/admin/stats');
+/** The dashboard used to live here. Old links, bookmarks and the docs still say /admin. */
+export default function AdminMoved() {
+  throw redirect('/dashboard');
 }
+
+export const metadata = { title: 'Dashboard · Zapstore', cacheControl: 'private, no-store' };

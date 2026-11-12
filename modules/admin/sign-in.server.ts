@@ -2,7 +2,7 @@ import { parseEvent } from '#modules/catalog/event.server.ts';
 import { spendChallenge } from './session.server.ts';
 import { AUTH_KIND } from './utils/command.ts';
 
-export const SESSION_PATH = '/admin/api/session';
+export const SESSION_PATH = '/dashboard/api/session';
 const SKEW = 60;
 
 /** Verifies a NIP-98 sign-in event for this host. Returns the pubkey or an error for the visitor. */

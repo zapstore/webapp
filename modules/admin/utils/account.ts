@@ -41,7 +41,7 @@ let pending: Promise<Me | null> | null = null;
 /** The signed-in key, asked once per page. Null when signed out or sign-in is off. */
 export function whoAmI(): Promise<Me | null> {
   if (!accountHint()) return Promise.resolve(null);
-  pending ??= fetch('/admin/api/me', { cache: 'no-store' })
+  pending ??= fetch('/dashboard/api/me', { cache: 'no-store' })
     .then(async (res) => {
       if (!res.ok) {
         if (res.status === 401 || res.status === 404) forgetAccount();

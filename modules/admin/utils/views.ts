@@ -3,9 +3,9 @@ import '#components/copy-button.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { npubEncode } from '#lib/utils/npub.ts';
 import { badge, type BadgeTone, versionPill } from '#lib/utils/ui.ts';
-import type { AppDetail, AssetView, C1View, IndexerApp, IndexerCert, IndexerRun, PublisherDetail, ReleaseView } from '../types.ts';
+import type { AppDetail, ArtifactsView, AssetView, C1View, IndexerApp, IndexerCert, IndexerRun, JobView, PublisherDetail, ReleaseView } from '../types.ts';
 import { ago, day } from '#lib/utils/time.ts';
-import { npubShort, short } from './format.ts';
+import { dur, npubShort, short } from './format.ts';
 import { action, empty, facts, mono, panel, section } from './ui.ts';
 
 /** What the viewer may do. Staff see the relay's data for every key; admins also get the writes. */
@@ -80,12 +80,60 @@ function releaseHead(rel: ReleaseView) {
   `;
 }
 
+/** The last enrich's plan/ok/degraded/fail block (steroid's quality_note),
+ * one colored line per stage: a plan or a completed stage reads as text,
+ * a fallback as a warning, and a failure as an error. An older note has no
+ * prefix on its lines, so the run's own quality colors them. */
+function reportLines(note: string, quality: ArtifactsView['quality']) {
+  const lines = note.split('\n').map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 0) return '';
+  const bare = quality === 'failed' ? 'text-danger' : quality === 'degraded' ? 'text-warning' : 'text-text-2';
+  const toneOf = (line: string) => {
+    if (line.startsWith('fail ')) return 'text-danger';
+    if (line.startsWith('degraded ')) return 'text-warning';
+    if (line.startsWith('plan ') || line === 'ok' || line.startsWith('ok ')) return 'text-text-2';
+    return bare;
+  };
+  return html`${lines.map((line) => html`<span class="block ${toneOf(line)}">${line}</span>`)}`;
+}
+
+/**
+ * The top of the record when the app's last enrich went wrong, so nobody has to
+ * find it in the Enrichment section. A job that errored or fell back has the
+ * full report, with the debug directory; failing that the stored note is the
+ * same report from before this relay restarted. The text is a plain <pre>
+ * beside a copy button, outside any link, so it can be selected.
+ */
+function enrichAlert(d: AppDetail, job: JobView | null) {
+  const art = d.artifacts;
+  const jobFailed = !!job && !job.running && !job.stopped && job.error !== '';
+  const jobDegraded = !!job && !job.running && !job.stopped && /^\s*degraded /m.test(job.output);
+  const quality = jobFailed ? 'failed' : jobDegraded ? 'degraded' : art?.quality === 'failed' || art?.quality === 'degraded' ? art.quality : '';
+  if (!quality) return '';
+  const fromJob = jobFailed || jobDegraded;
+  const text = fromJob ? [job!.output, job!.error].map((s) => s.trim()).filter(Boolean).join('\n') : (art?.note ?? '').trim();
+  const failed = quality === 'failed';
+  return html`
+    <div role="alert" class="mb-8 rounded-lg border ${failed ? 'border-danger' : 'border-warning'} bg-surface-1 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-body-lg font-semibold ${failed ? 'text-danger' : 'text-warning'}">${failed ? 'The last enrich failed' : 'The last enrich fell back'}</h2>
+        ${text ? html`<copy-button value=${text} label="Copy the enrich report"></copy-button>` : ''}
+      </div>
+      <p class="mt-1 text-body-sm text-text-2">${fromJob ? 'From the enrich job on the relay.' : 'From the note stored with the enrichment.'}</p>
+      <pre class="mt-3 max-h-80 cursor-text overflow-auto rounded-sm bg-canvas p-3 font-mono text-label leading-[1.5] whitespace-pre-wrap text-text-2 select-text">${text || 'The relay recorded no details.'}</pre>
+    </div>
+  `;
+}
+
 /** Enrichment bookkeeping the public page does not show: which file was read, and the raw security file. */
 function artifactsBlock(d: AppDetail) {
   const art = d.artifacts;
   if (!art) return empty(d.hasArtifactsDB ? 'Not enriched yet.' : 'artifacts.db is not on this relay.');
   const book = facts([
     ['Read from', art.apk ? html`${mono(short(art.apk))} ${art.current ? badge('Release shown on the page', 'verified', 'sm') : badge('Not the release shown', 'warning', 'sm')}` : ''],
+    ['Enrichment', art.quality === 'degraded' ? 'Degraded' : art.quality === 'failed' ? 'Failed' : art.quality === 'ok' ? 'Ok' : ''],
+    ['Took', dur(art.took)],
+    ['Report', reportLines(art.note, art.quality)],
     ['Search terms', art.queries.join(', ')],
     ['Vector', art.vector ? 'Yes' : ''],
     ['Icon', art.icon ? 'Yes' : ''],
@@ -215,7 +263,7 @@ function proofAside(d: AppDetail) {
 }
 
 /** Staff record of one app. The public page already shows the package, author, version, size, and security report, so this keeps the indexer's tracking and the relay facts that page leaves out. */
-export function appRelayView(d: AppDetail, can: Powers) {
+export function appRelayView(d: AppDetail, can: Powers, job: JobView | null = null) {
   const l = d.listing;
   const p = d.publisher;
   const art = artifactsBlock(d);
@@ -223,6 +271,7 @@ export function appRelayView(d: AppDetail, can: Powers) {
   const latestMarks = d.latest && (d.latest.channel !== 'main' || d.latest.missing > 0);
   const relay = l || d.latest || d.older.length > 0 || art || (d.events && d.events !== '[]') || p || proof;
   return html`
+    ${enrichAlert(d, job)}
     ${!l || p?.banned ? html`
       <div class="mb-6 flex flex-wrap items-center gap-2">
         ${!l ? badge('Unlisted', 'neutral', 'sm') : ''}

@@ -46,7 +46,7 @@ test('a challenge works once and expires', () => {
 
 function signIn(at: number, overrides: { u?: string; method?: string; challenge?: string } = {}) {
   const tags = [
-    ['u', overrides.u ?? 'https://zapstore.dev/admin/api/session'],
+    ['u', overrides.u ?? 'https://zapstore.dev/dashboard/api/session'],
     ['method', overrides.method ?? 'POST'],
     ['challenge', overrides.challenge ?? newChallenge(at)],
   ];
@@ -58,7 +58,7 @@ test('sign-in accepts only a fresh, site-bound NIP-98 event', () => {
   assert.deepEqual(checkSignIn(signIn(at), 'zapstore.dev', at), { pubkey: admin });
   assert.ok('error' in checkSignIn(signIn(at), 'evil.example', at), 'other host');
   assert.ok('error' in checkSignIn(signIn(at, { method: 'GET' }), 'zapstore.dev', at), 'method');
-  assert.ok('error' in checkSignIn(signIn(at, { u: 'https://zapstore.dev/admin/api/action' }), 'zapstore.dev', at), 'path');
+  assert.ok('error' in checkSignIn(signIn(at, { u: 'https://zapstore.dev/dashboard/api/action' }), 'zapstore.dev', at), 'path');
   assert.ok('error' in checkSignIn(signIn(at - 120), 'zapstore.dev', at), 'stale');
   assert.ok('error' in checkSignIn(signIn(at, { challenge: 'x.y.z' }), 'zapstore.dev', at), 'challenge');
 
@@ -67,7 +67,7 @@ test('sign-in accepts only a fresh, site-bound NIP-98 event', () => {
 });
 
 test('only same-origin requests pass', () => {
-  const req = (headers: Record<string, string>) => new Request('https://zapstore.dev/admin/api/action', { method: 'POST', headers });
+  const req = (headers: Record<string, string>) => new Request('https://zapstore.dev/dashboard/api/action', { method: 'POST', headers });
   assert.equal(sameOrigin(req({ 'sec-fetch-site': 'same-origin' })), true);
   assert.equal(sameOrigin(req({ 'sec-fetch-site': 'same-site' })), false);
   assert.equal(sameOrigin(req({ origin: 'https://zapstore.dev' })), true);

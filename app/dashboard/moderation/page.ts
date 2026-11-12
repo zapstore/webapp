@@ -44,6 +44,16 @@ export default function AdminModeration({ searchParams }: PageProps) {
     })}
   `) : '';
 
+  const deleteForm = admin ? panel(html`
+    <h2 class="text-body-lg font-semibold">Delete an app</h2>
+    <p class="mt-1 mb-4 text-body-sm leading-[1.55] text-text-2">The relay deletes the app's listing, releases, and files from every key. It does not stop the publisher from publishing it again; ban them for that. A deleted app does not come back.</p>
+    ${action(relay, 'delete-app', {}, 'Delete', {
+      tone: 'danger',
+      confirm: 'Delete {app} and all its releases for good?',
+      fields: [{ name: 'app', label: 'App id', value: app, placeholder: 'com.example.app' }],
+    })}
+  `) : '';
+
   const allowForm = admin ? panel(html`
     <h2 class="text-body-lg font-semibold">Whitelist a key</h2>
     <p class="mt-1 mb-4 text-body-sm leading-[1.55] text-text-2">A whitelisted key can publish without a web of trust score. A ban still wins.</p>
@@ -51,7 +61,7 @@ export default function AdminModeration({ searchParams }: PageProps) {
   `) : '';
 
   const body = html`
-    ${admin ? html`<div class="grid gap-4 lg:grid-cols-2">${banForm}${allowForm}</div>` : ''}
+    ${admin ? html`<div class="grid gap-4 lg:grid-cols-2">${banForm}${deleteForm}${allowForm}</div>` : ''}
     ${section(`Banned publishers (${bans.length})`, bans.length === 0 ? empty('Nobody is banned.') : html`
       <ul class="grid">
         ${bans.map((b) => html`

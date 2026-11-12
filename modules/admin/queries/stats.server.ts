@@ -1,7 +1,7 @@
 import { analyticsDB, int, relayDB, rows, text } from '#db/relay.server.ts';
 import { chart, dayRange, type Chart } from '../utils/chart.ts';
 import { bundleFiles } from './bundles.server.ts';
-import { KIND, bannedHashes, blacklist, enrichedIds, listings } from './relay.server.ts';
+import { KIND, appQuality, bannedHashes, blacklist, enrichedIds, listings } from './relay.server.ts';
 
 export const RANGES = [7, 30, 90] as const;
 const NO_VERSION = '-';
@@ -16,6 +16,8 @@ export interface StatsView {
   catalog: {
     apps: number;
     enriched: number | null;
+    degraded: number | null;
+    failed: number | null;
     releases: number;
     bannedPeople: number;
     bannedFiles: number;
@@ -32,6 +34,18 @@ export function statsView(rawDays: string, rawClient: string): StatsView {
   const days = (RANGES as readonly number[]).includes(Number(rawDays)) ? Number(rawDays) : 30;
   const listed = listings();
   const enriched = enrichedIds();
+  const quality = appQuality();
+  let degraded: number | null = null;
+  let failed: number | null = null;
+  if (quality?.recorded) {
+    degraded = 0;
+    failed = 0;
+    for (const id of listed.keys()) {
+      const stamp = quality.byId.get(id);
+      if (stamp?.quality === 'degraded') degraded++;
+      else if (stamp?.quality === 'failed') failed++;
+    }
+  }
   const relay = relayDB();
   const releases = relay ? int(rows(relay, 'SELECT COUNT(*) AS n FROM events WHERE kind = ?', KIND.release)[0] ?? {}, 'n') : 0;
   const bundles = bundleFiles();
@@ -45,6 +59,8 @@ export function statsView(rawDays: string, rawClient: string): StatsView {
     catalog: {
       apps: listed.size,
       enriched: enriched?.size ?? null,
+      degraded,
+      failed,
       releases,
       bannedPeople: blacklist().length,
       bannedFiles: bannedHashes().length,

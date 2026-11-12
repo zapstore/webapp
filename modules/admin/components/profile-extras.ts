@@ -11,7 +11,7 @@ interface ProfileReply extends Powers {
   detail: PublisherDetail;
 }
 
-/** The relay's record of a key, for staff and for the key itself, plus sign-out on your own profile. */
+/** The relay's record of a key, for admins, plus sign-out on your own profile. */
 class ProfileExtras extends WebComponent({ pubkey: String }) {
   private data = signal<ProfileReply | null>(null);
   private own = signal(false);
@@ -28,7 +28,7 @@ class ProfileExtras extends WebComponent({ pubkey: String }) {
     const me = await whoAmI();
     if (!me) return;
     this.own.set(me.pubkey === this.pubkey);
-    const { data, error } = await relayRead<ProfileReply>(`/admin/api/profile/${this.pubkey}`);
+    const { data, error } = await relayRead<ProfileReply>(`/dashboard/api/profile/${this.pubkey}`);
     this.data.set(data);
     this.error.set(error);
   }

@@ -6,7 +6,7 @@ import type { EventTemplate, NostrEvent } from '#lib/utils/nostr/event.ts';
 
 export const AUTH_KIND = 27235;
 
-export type Op = 'ban' | 'unban' | 'unban-hash' | 'allow' | 'disallow' | 'seal' | 'delete-bundle' | 'enrich' | 'cancel';
+export type Op = 'ban' | 'unban' | 'unban-hash' | 'allow' | 'disallow' | 'seal' | 'delete-bundle' | 'delete-app' | 'enrich' | 'cancel';
 export type Arg = 'kind' | 'id' | 'reason' | 'hash' | 'filter' | 'from' | 'to' | 'app' | 'note' | 'job';
 export type Args = Partial<Record<Arg, string>>;
 
@@ -23,6 +23,7 @@ export const OPS: Record<Op, Spec> = {
   disallow: { required: ['id'], optional: [] },
   seal: { required: [], optional: ['filter', 'from', 'note'] },
   'delete-bundle': { required: ['from', 'to'], optional: [] },
+  'delete-app': { required: ['app'], optional: [] },
   enrich: { required: ['app'], optional: ['note'] },
   cancel: { required: ['job'], optional: [] },
 };

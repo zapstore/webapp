@@ -45,7 +45,7 @@ class AdminPublish extends WebComponent({ app: String }) {
   private async poll() {
     clearTimeout(this.timer);
     try {
-      const res = await fetch(`/admin/api/indexer?app=${encodeURIComponent(this.app)}`, { cache: 'no-store' });
+      const res = await fetch(`/dashboard/api/indexer?app=${encodeURIComponent(this.app)}`, { cache: 'no-store' });
       const reply = await res.json();
       if (reply.ok) {
         this.tracked.set(Boolean(reply.tracked));
@@ -72,7 +72,7 @@ class AdminPublish extends WebComponent({ app: String }) {
     this.error.set('');
     this.job.set(null);
     try {
-      const res = await fetch('/admin/api/indexer', {
+      const res = await fetch('/dashboard/api/indexer', {
         method: 'POST',
         body: JSON.stringify({ app: this.app }),
         headers: { 'content-type': 'application/json' },

@@ -12,7 +12,7 @@ import { adminPage, empty, filterChips, relayMissing, section } from '#modules/a
 export const metadata = { title: 'Stats' };
 
 function href(days: number, client: string) {
-  return `/admin/stats?days=${days}${client ? `&v=${encodeURIComponent(client)}` : ''}`;
+  return `/dashboard/stats?days=${days}${client ? `&v=${encodeURIComponent(client)}` : ''}`;
 }
 
 function chartCard(c: Chart) {
@@ -68,7 +68,7 @@ export default function AdminStats({ searchParams }: PageProps) {
   const body = html`
     ${section('Catalog', html`
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        ${stat('Listed apps', num(c.apps), c.enriched !== null ? `${num(c.enriched)} enriched` : 'artifacts.db missing')}
+        ${stat('Listed apps', num(c.apps), c.degraded !== null ? `${num(c.degraded)} degraded, ${num(c.failed ?? 0)} failed` : c.enriched !== null ? `${num(c.enriched)} enriched` : 'artifacts.db missing')}
         ${stat('Releases', num(c.releases))}
         ${stat('Banned', num(c.bannedPeople), `${num(c.bannedFiles)} banned files`)}
         ${stat('Last bundle', c.lastBundle || 'None', c.lastBundleAt ? ago(c.lastBundleAt) : '')}

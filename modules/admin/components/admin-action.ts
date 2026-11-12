@@ -92,14 +92,41 @@ class AdminAction extends WebComponent({
     this.values.set({ ...this.values.get(), [name]: value });
   }
 
+  /** The fixed arguments plus the form values, cleaned the way they are signed. */
+  private commandArgs(): Args {
+    const args = cleanArgs({ ...this.fixedArgs(), ...this.values.get() });
+    if (args.id && (this.op === 'allow' || this.op === 'disallow' || args.kind === 'nostr')) args.id = pubkeyFrom(args.id) || args.id;
+    return args;
+  }
+
+  private problem(args: Args): string {
+    if (!isOp(this.op)) return '';
+    const text = checkArgs(this.op, args);
+    return text && text.charAt(0).toUpperCase() + text.slice(1) + '.';
+  }
+
+  /** A form with a confirmation checks its values, then asks before it signs. */
+  private submit(e: Event) {
+    e.preventDefault();
+    if (!this.confirm) return void this.run();
+    const problem = this.problem(this.commandArgs());
+    this.error.set(problem);
+    if (!problem) this.state.set('confirm');
+  }
+
+  /** The confirmation text, with {name} replaced by the value typed into that field. */
+  private confirmText(): string {
+    const args = this.commandArgs();
+    return this.confirm.replace(/\{(\w+)\}/g, (_, name: string) => args[name as Arg] ?? '');
+  }
+
   private async run(e?: Event) {
     e?.preventDefault();
     if (!isOp(this.op) || this.state.get() === 'busy') return;
-    const args = cleanArgs({ ...this.fixedArgs(), ...this.values.get() });
-    if (args.id && (this.op === 'allow' || this.op === 'disallow' || args.kind === 'nostr')) args.id = pubkeyFrom(args.id) || args.id;
-    const problem = checkArgs(this.op, args);
+    const args = this.commandArgs();
+    const problem = this.problem(args);
     if (problem) {
-      this.error.set(problem.charAt(0).toUpperCase() + problem.slice(1) + '.');
+      this.error.set(problem);
       return;
     }
     const back = this.state.get();
@@ -115,7 +142,7 @@ class AdminAction extends WebComponent({
         return;
       }
       const event = await signAs(restored.signer, restored.user, commandTemplate(this.relay, this.op, args));
-      const res = await fetch('/admin/api/action', { method: 'POST', body: JSON.stringify(event), headers: { 'content-type': 'application/json' } });
+      const res = await fetch('/dashboard/api/action', { method: 'POST', body: JSON.stringify(event), headers: { 'content-type': 'application/json' } });
       const reply = await res.json().catch(() => ({ ok: false, error: 'The server sent an invalid reply.' }));
       if (!reply.ok) throw new Error(reply.error || 'The relay refused the command.');
       this.dispatchEvent(new CustomEvent('admin-done', { bubbles: true, detail: reply }));
@@ -147,9 +174,9 @@ class AdminAction extends WebComponent({
       ${state === 'idle' ? html`<button type="button" class=${this.buttonCls()} @click=${() => this.start()}>${this.label}</button>` : ''}
       ${state === 'confirm' ? html`
         <span class="inline-flex flex-wrap items-center gap-2">
-          <span class="text-body-sm text-text-2">${this.confirm}</span>
+          <span class="text-body-sm text-text-2">${this.confirmText()}</span>
           <button type="button" class=${this.buttonCls()} @click=${() => this.run()}>${this.label}</button>
-          <button type="button" class=${this.buttonCls('outline')} @click=${() => this.state.set('idle')}>Cancel</button>
+          <button type="button" class=${this.buttonCls('outline')} @click=${() => this.state.set(this.fieldList().length > 0 ? 'open' : 'idle')}>Cancel</button>
         </span>
       ` : ''}
       ${state === 'open' ? this.form() : ''}
@@ -163,7 +190,7 @@ class AdminAction extends WebComponent({
   private form() {
     const values = this.values.get();
     return html`
-      <form class="grid gap-3 rounded-md border border-line bg-surface-1 p-4" @submit=${(e: Event) => this.run(e)}>
+      <form class="grid gap-3 rounded-md border border-line bg-surface-1 p-4" @submit=${(e: Event) => this.submit(e)}>
         ${this.fieldList().map((f) => {
           const id = `${this.op}-${f.name}`;
           const input = f.type === 'select'
