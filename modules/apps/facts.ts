@@ -18,8 +18,12 @@ export interface SecurityFlag {
 
 /** A requested permission: its label from the table, or empty for an id the table lacks. */
 export interface PermissionLine {
+  /** The Android name without its `android.permission.` prefix. */
   id: string;
   label: string;
+  /** What it lets an app do, in plain words. */
+  does: string;
+  /** What the enricher found about it in this app. */
   note: string;
 }
 
@@ -28,10 +32,8 @@ export interface SecurityView {
   flags: SecurityFlag[];
   notice: string;
   body: string;
-  /** Permissions from the table, in file order. */
+  /** The permissions with plain words, one per label, in file order. Routine ones and the app's own are left out. */
   permissions: PermissionLine[];
-  /** Every other requested id. */
-  other: string[];
   /** The enricher read the repository: true when it holds app code, false when it could not or did not, null when unknown. */
   source: boolean | null;
 }
@@ -45,25 +47,39 @@ const PILLS: { key: string; yes: string; no: string | null; yesIsGood: boolean |
   { key: 'source_available', yes: 'Source available', no: 'No source', yesIsGood: true },
 ];
 
-const PERMISSIONS: { fact: string; label: string; ids: string[] }[] = [
-  { fact: 'microphone', label: 'Microphone', ids: ['RECORD_AUDIO'] },
-  { fact: 'camera', label: 'Camera', ids: ['CAMERA'] },
-  { fact: 'coarse_location', label: 'Coarse location', ids: ['ACCESS_COARSE_LOCATION'] },
-  { fact: 'fine_location', label: 'Fine location', ids: ['ACCESS_FINE_LOCATION'] },
-  { fact: 'contacts', label: 'Contacts', ids: ['READ_CONTACTS', 'WRITE_CONTACTS'] },
-  { fact: 'read_sms', label: 'Read SMS', ids: ['READ_SMS'] },
-  { fact: 'receive_sms', label: 'Receive SMS', ids: ['RECEIVE_SMS'] },
-  { fact: 'send_sms', label: 'Send SMS', ids: ['SEND_SMS'] },
-  { fact: 'call_log', label: 'Call log', ids: ['READ_CALL_LOG'] },
-  { fact: 'query_all_packages', label: 'Installed apps', ids: ['QUERY_ALL_PACKAGES'] },
-  { fact: 'usage_stats', label: 'Usage access', ids: ['PACKAGE_USAGE_STATS'] },
-  { fact: 'accessibility_service', label: 'Accessibility', ids: ['BIND_ACCESSIBILITY_SERVICE'] },
-  { fact: 'notification_listener', label: 'Notification access', ids: ['BIND_NOTIFICATION_LISTENER_SERVICE'] },
-  { fact: 'input_method', label: 'Keyboard', ids: ['BIND_INPUT_METHOD'] },
-  { fact: 'request_install_packages', label: 'Install apps', ids: ['REQUEST_INSTALL_PACKAGES'] },
-  { fact: 'system_alert_window', label: 'Overlay', ids: ['SYSTEM_ALERT_WINDOW'] },
-  { fact: 'device_admin', label: 'Device admin', ids: ['BIND_DEVICE_ADMIN'] },
-  { fact: 'vpn_service', label: 'VPN', ids: ['BIND_VPN_SERVICE'] },
+/** The permissions with plain words, as on Android: a label, what the permission lets an app do, and its Android ids. Routine ids (INTERNET, VIBRATE) and an app's own are not here, since a bare id tells nobody anything. */
+const PERMISSIONS: { fact: string; label: string; does: string; ids: string[] }[] = [
+  { fact: 'microphone', label: 'Microphone', does: 'Record audio', ids: ['RECORD_AUDIO'] },
+  { fact: 'camera', label: 'Camera', does: 'Take photos and record video', ids: ['CAMERA'] },
+  { fact: 'coarse_location', label: 'Coarse location', does: 'See your approximate location', ids: ['ACCESS_COARSE_LOCATION'] },
+  { fact: 'fine_location', label: 'Fine location', does: 'See your precise location', ids: ['ACCESS_FINE_LOCATION'] },
+  { fact: 'contacts', label: 'Contacts', does: 'Read and change your contacts', ids: ['READ_CONTACTS', 'WRITE_CONTACTS'] },
+  { fact: 'read_sms', label: 'Read SMS', does: 'Read your text messages', ids: ['READ_SMS'] },
+  { fact: 'receive_sms', label: 'Receive SMS', does: 'Receive text messages', ids: ['RECEIVE_SMS'] },
+  { fact: 'send_sms', label: 'Send SMS', does: 'Send text messages', ids: ['SEND_SMS'] },
+  { fact: 'call_log', label: 'Call log', does: 'Read your call history', ids: ['READ_CALL_LOG'] },
+  { fact: 'query_all_packages', label: 'Installed apps', does: 'See every app installed on this phone', ids: ['QUERY_ALL_PACKAGES'] },
+  { fact: 'usage_stats', label: 'Usage access', does: 'See how you use other apps', ids: ['PACKAGE_USAGE_STATS'] },
+  { fact: 'accessibility_service', label: 'Accessibility', does: 'Read the screen and act for you', ids: ['BIND_ACCESSIBILITY_SERVICE'] },
+  { fact: 'notification_listener', label: 'Notification access', does: 'Read your notifications', ids: ['BIND_NOTIFICATION_LISTENER_SERVICE'] },
+  { fact: 'input_method', label: 'Keyboard', does: 'Act as your keyboard and see what you type', ids: ['BIND_INPUT_METHOD'] },
+  { fact: 'request_install_packages', label: 'Install apps', does: 'Install other apps', ids: ['REQUEST_INSTALL_PACKAGES'] },
+  { fact: 'system_alert_window', label: 'Overlay', does: 'Draw over other apps', ids: ['SYSTEM_ALERT_WINDOW'] },
+  { fact: 'device_admin', label: 'Device admin', does: 'Manage this device, such as locking it', ids: ['BIND_DEVICE_ADMIN'] },
+  { fact: 'vpn_service', label: 'VPN', does: 'Route all network traffic through itself', ids: ['BIND_VPN_SERVICE'] },
+  { fact: 'background_location', label: 'Background location', does: 'See your location even when the app is closed', ids: ['ACCESS_BACKGROUND_LOCATION'] },
+  { fact: 'calendar', label: 'Calendar', does: 'Read and change your calendar', ids: ['READ_CALENDAR', 'WRITE_CALENDAR'] },
+  { fact: 'phone', label: 'Phone', does: 'See your phone status and number', ids: ['READ_PHONE_STATE', 'READ_PHONE_NUMBERS'] },
+  { fact: 'call_phone', label: 'Calls', does: 'Place phone calls', ids: ['CALL_PHONE', 'ANSWER_PHONE_CALLS'] },
+  { fact: 'all_files', label: 'All files', does: 'Read and change every file on this phone', ids: ['MANAGE_EXTERNAL_STORAGE'] },
+  { fact: 'storage', label: 'Files', does: 'Read files on this phone', ids: ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'] },
+  { fact: 'media', label: 'Photos and media', does: 'Read your photos, videos and music', ids: ['READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO'] },
+  { fact: 'nearby_devices', label: 'Nearby devices', does: 'Find and connect to devices around you', ids: ['BLUETOOTH_SCAN', 'BLUETOOTH_CONNECT', 'NEARBY_WIFI_DEVICES'] },
+  { fact: 'body_sensors', label: 'Body sensors', does: 'Read health sensors such as heart rate', ids: ['BODY_SENSORS', 'ACTIVITY_RECOGNITION'] },
+  { fact: 'notifications', label: 'Notifications', does: 'Send you notifications', ids: ['POST_NOTIFICATIONS'] },
+  { fact: 'background_run', label: 'Always running', does: 'Keep running in the background without limits', ids: ['REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'] },
+  { fact: 'write_settings', label: 'System settings', does: 'Change system settings', ids: ['WRITE_SETTINGS', 'WRITE_SECURE_SETTINGS'] },
+  { fact: 'delete_packages', label: 'Uninstall apps', does: 'Uninstall other apps', ids: ['REQUEST_DELETE_PACKAGES'] },
 ];
 const PERMISSION_BY_ID = new Map(PERMISSIONS.flatMap((p) => p.ids.map((id) => [id, p] as const)));
 
@@ -74,7 +90,7 @@ const FLAGS = new Map([
 
 const SPDX = /^[A-Za-z0-9.+-]+( (AND|OR|WITH) [A-Za-z0-9.+-]+)*$/;
 
-const EMPTY: SecurityView = { pills: [], flags: [], notice: '', body: '', permissions: [], other: [], source: null };
+const EMPTY: SecurityView = { pills: [], flags: [], notice: '', body: '', permissions: [], source: null };
 
 /** The app page's Security block from a JSON security file. `license` is the listing's. */
 export function securityView(security: string, license = ''): SecurityView {
@@ -103,12 +119,12 @@ export function securityView(security: string, license = ''): SecurityView {
   });
 
   const permissions: PermissionLine[] = [];
-  const other: string[] = [];
   const ids = Array.isArray(file.permissions) ? file.permissions.filter((id): id is string => typeof id === 'string') : [];
-  for (const id of ids) {
+  for (const raw of ids) {
+    const id = raw.replace(/^android\.permission\./, '');
     const known = PERMISSION_BY_ID.get(id);
-    if (known) permissions.push({ id, label: known.label, note: withoutLeadingId(note(known.fact), id) });
-    else other.push(id);
+    if (!known || permissions.some((line) => line.label === known.label)) continue;
+    permissions.push({ id, label: known.label, does: known.does, note: withoutLeadingId(note(known.fact), id) });
   }
 
   return {
@@ -117,7 +133,6 @@ export function securityView(security: string, license = ''): SecurityView {
     notice: typeof file.notice === 'string' ? file.notice.trim() : '',
     body: typeof file.body === 'string' ? file.body.trim() : '',
     permissions,
-    other,
     source: typeof sourceFact === 'boolean' ? sourceFact : null,
   };
 }

@@ -8,7 +8,11 @@ import { readProfile } from '#modules/catalog/profile.server.ts';
 import { remoteProfile } from '#modules/catalog/profile-relays.server.ts';
 import { appIdsByCertificate, iconSrc, listingRefs, listingsById, perRequest, proofEvents, proofsBy, type CatalogApp } from '#modules/catalog/read.server.ts';
 import { stacksBy } from '#modules/apps/queries/stacks.server.ts';
-import type { SearchHit, StackCard } from '#modules/apps/types.ts';
+import { releaseItem, stackItem } from '#modules/apps/activity.ts';
+import type { ActivityItem, SearchHit, StackCard } from '#modules/apps/types.ts';
+
+/** Releases of their own apps the feed holds. */
+const RELEASES = 30;
 
 /** A profile lists at most this many apps of its own. */
 const MAX_APPS = 400;
@@ -25,6 +29,8 @@ export interface ProfilePage {
   apps: SearchHit[];
   /** Stacks this key published that name a catalog app, newest first. */
   stacks: StackCard[];
+  /** Their latest releases and stack updates, which the Activity feed shows at once. Their comments and zaps join them in the browser. */
+  activity: ActivityItem[];
 }
 
 /** Metadata and the page share one build per request. */
@@ -47,6 +53,7 @@ async function buildProfilePage(pubkey: string): Promise<ProfilePage> {
     website: profile.website,
     apps: apps.map(hit),
     stacks,
+    activity: [...apps.slice(0, RELEASES).map(release).flatMap(releaseItem), ...stacks.flatMap(stackItem)],
   };
 }
 
@@ -80,4 +87,9 @@ async function appsOf(pubkey: string): Promise<CatalogApp[]> {
 
 function hit(row: CatalogApp): SearchHit {
   return { ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content) };
+}
+
+/** An app of theirs as a release row. The icon is not inlined: the feed sits below the apps. */
+function release(row: CatalogApp): SearchHit {
+  return { ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl, false), summary: row.summary || plainLead(row.content), ...(row.version ? { version: row.version, releasedAt: row.releaseDate } : {}) };
 }

@@ -1,19 +1,22 @@
 'use server';
 
+import { tmpdir } from 'node:os';
 import { npubEncode, shortNpub } from '#lib/utils/npub.ts';
-import { readProfiles } from '#modules/catalog/profile.server.ts';
+import { readProfiles, type ProfileFields } from '#modules/catalog/profile.server.ts';
+import { remoteProfiles } from '#modules/catalog/profile-relays.server.ts';
 import type { NostrEvent } from '#modules/catalog/event.server.ts';
 import { listedAppIds, listingsById, stackEvent, stackEvents, stackEventsMatching, stackEventsOf, iconSrc } from '#modules/catalog/read.server.ts';
 import { foldQuery } from '#modules/apps/search-facts.ts';
 import { tagValue, tagValues } from '#modules/apps/tags.ts';
 import { appOfCoordinate } from '#modules/apps/activity.ts';
+import { withAuthors } from '#modules/apps/queries/authors.server.ts';
 import type { SearchHit, StackCard } from '#modules/apps/types.ts';
 import { plainLead } from '#modules/apps/parse.ts';
-import { catalogPubkey, catalogStackPubkey } from '#modules/apps/catalog.server.ts';
+import { catalogPubkey, catalogStackPubkey, catalogStackPubkeys } from '#modules/apps/catalog.server.ts';
 
 const SHELF = 20;
-/** Stacks on one page of the Apps shelf: two rows of four. */
-const SHELF_PAGE = 8;
+/** Stacks on one page of the Apps shelf: three rows of five, as Android's shelf has three rows. */
+const SHELF_PAGE = 15;
 const PAGE = 24;
 /** Stacks shown on an app's page. */
 const APP_STACKS = 6;
@@ -60,11 +63,10 @@ function shuffled<T extends { eventId: string }>(items: T[], seed: number): T[] 
 
 /**
  * One page of the Apps shelf: the catalog key's stacks in a rotating order, `SHELF_PAGE` slots to a page.
- * The last slot of the last page belongs to the See all tile, so `last` says to draw it.
  */
 export async function communityShelf(page: number, now = Date.now()): Promise<Shelf> {
   const cards = shuffled(await cardsOf(await stackEvents({ author: catalogStackPubkey(), limit: 200 })), Math.floor(now / ROTATE_MS));
-  const pages = Math.max(1, Math.ceil((cards.length + 1) / SHELF_PAGE));
+  const pages = Math.max(1, Math.ceil(cards.length / SHELF_PAGE));
   const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
   return { stacks: cards.slice((at - 1) * SHELF_PAGE, at * SHELF_PAGE), page: at, last: at >= pages, pages };
 }
@@ -133,10 +135,10 @@ export interface StackList {
   first: boolean;
 }
 
-/** Everyone's stacks except the catalog key's, newest first, a page at a time. `cursor` is the `next` of the page before. */
+/** Everyone's stacks except the catalog's, newest first, a page at a time. `cursor` is the `next` of the page before. */
 export async function allStacks(cursor: string): Promise<StackList> {
   const after = parseCursor(cursor);
-  const raw = await stackEvents({ exclude: catalogStackPubkey(), ...(after ? { after } : {}), limit: READ });
+  const raw = await stackEvents({ exclude: catalogStackPubkeys(), ...(after ? { after } : {}), limit: READ });
   const cards = await cardsOf(raw);
   const shown = cards.slice(0, PAGE);
   const more = cards.length > PAGE || raw.length >= READ;
@@ -160,10 +162,27 @@ function isPrivate(event: NostrEvent): boolean {
   return appIds(event).length === 0 && /^[A-Za-z0-9+/]{44,}={0,2}$/.test(event.content.trim());
 }
 
+/** Kind 0 from the catalog relay, then the profile relays for a key that has neither a name nor a picture there. */
+async function curatorProfiles(pubkeys: string[]): Promise<Map<string, ProfileFields>> {
+  const people = await readProfiles(pubkeys);
+  const missing = [...new Set(pubkeys.map((key) => key.toLowerCase()))].filter((key) => {
+    const profile = people.get(key);
+    return !profile?.name && !profile?.picture;
+  });
+  // A temp DATA_DIR is a unit test. Those keys are not on the profile relays.
+  const temp = tmpdir();
+  const dir = process.env.DATA_DIR ?? '';
+  if (missing.length === 0 || dir === temp || dir.startsWith(`${temp}/`)) return people;
+  for (const [key, profile] of await remoteProfiles(missing)) {
+    if (profile.name || profile.picture) people.set(key, profile);
+  }
+  return people;
+}
+
 /** The card of a private stack: its name and curator, and no apps, since they are encrypted. */
 async function privateCard(event: NostrEvent): Promise<StackCard> {
   const npub = npubEncode(event.pubkey);
-  const profile = (await readProfiles([event.pubkey])).get(event.pubkey);
+  const profile = (await curatorProfiles([event.pubkey])).get(event.pubkey);
   return {
     eventId: event.id,
     createdAt: event.created_at,
@@ -183,7 +202,7 @@ async function cardsOf(events: NostrEvent[]): Promise<StackCard[]> {
   const listed = await listedAppIds(events.flatMap(appIds));
   const picked = events.map((event) => ({ event, ids: appIds(event).filter((id) => listed.has(id)) })).filter((item) => item.ids.length > 0);
   const tiles = new Map((await listingsById(picked.flatMap((item) => item.ids.slice(0, 4)))).map((row) => [row.appId, row]));
-  const people = await readProfiles(picked.map((item) => item.event.pubkey));
+  const people = await curatorProfiles(picked.map((item) => item.event.pubkey));
   return picked.map(({ event, ids }) => {
     const npub = npubEncode(event.pubkey);
     const profile = people.get(event.pubkey);
@@ -227,11 +246,9 @@ export async function stackPage(pubkey: string, identifier: string): Promise<Sta
   const catalog = catalogKey();
   if (stack.private) return { stack, apps: [], catalog };
   const rows = await listingsById(appIds(event));
-  return {
-    stack,
-    apps: rows.map((row) => ({ ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content) })),
-    catalog,
-  };
+  const apps: SearchHit[] = rows.map((row) => ({ ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content) }));
+  await withAuthors(apps, rows);
+  return { stack, apps, catalog };
 }
 
 /** The catalog key, or '' when the site has none configured. */

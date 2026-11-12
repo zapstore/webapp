@@ -2,6 +2,7 @@
 
 import { nprofileKey } from '../../lib/utils/naddr.ts';
 import { npubDecode } from '../../lib/utils/npub.ts';
+import type { ActivityItem, SearchHit, StackCard } from './types.ts';
 
 const NOTE_MAX = 280;
 
@@ -49,4 +50,33 @@ export function notePreview(text: string, names: Record<string, string> = {}): s
     .replace(/\s+/g, ' ')
     .trim();
   return flat.length > NOTE_MAX ? `${flat.slice(0, NOTE_MAX - 1).trimEnd()}…` : flat;
+}
+
+/** A release row of the Releases list, as an entry the feed can mix in with comments, zaps and stacks. */
+export function releaseItem(hit: SearchHit): ActivityItem[] {
+  if (!hit.version || !hit.releasedAt) return [];
+  return [{
+    id: `release:${hit.ident}:${hit.version}`,
+    createdAt: hit.releasedAt,
+    app: { ident: hit.ident, name: hit.name, icon: hit.icon },
+    who: { name: '', picture: '', npub: '' },
+    text: '',
+    sats: 0,
+    release: { version: hit.version, summary: hit.summary, ...(hit.author ? { author: { name: hit.author.name, picture: hit.author.picture } } : {}) },
+  }];
+}
+
+/** A stack its curator published or changed, as an entry. A stack always has an app, or it is not a card. */
+export function stackItem(stack: StackCard): ActivityItem[] {
+  const first = stack.apps[0];
+  if (!first) return [];
+  return [{
+    id: stack.eventId,
+    createdAt: stack.createdAt,
+    app: first,
+    who: stack.curator,
+    text: '',
+    sats: 0,
+    stack: { name: stack.name, href: `/stacks/${stack.curator.npub}/${encodeURIComponent(stack.id)}`, apps: stack.apps, count: stack.count },
+  }];
 }

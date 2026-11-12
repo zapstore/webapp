@@ -15,7 +15,7 @@ export function generateMetadata() {
   };
 }
 
-const GRID = 'grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3';
+const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3';
 
 export default async function StacksPage({ searchParams }: PageProps<'/stacks'>) {
   const raw = searchParams.from;
@@ -42,7 +42,7 @@ export default async function StacksPage({ searchParams }: PageProps<'/stacks'>)
 }
 
 function item(stack: StackCard, curator = true) {
-  return html`<li data-key=${stack.eventId}>${stackItem(stack, curator, false, 'hover:bg-surface-1', curator)}</li>`;
+  return html`<li data-key=${stack.eventId}>${stackItem(stack, curator, false, undefined, true)}</li>`;
 }
 
 function pager(list: StackList) {

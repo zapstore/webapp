@@ -27,6 +27,7 @@ export function releaseFromApp(app: {
   minPlatform: string;
   certificate: string;
   assetUrl: string;
+  versionCode?: number;
 }): ReleaseFacts | null {
   if (!app.version && app.size <= 0 && !app.certificate && !app.assetUrl) return null;
   const named = ANDROID[app.minPlatform];
@@ -37,6 +38,7 @@ export function releaseFromApp(app: {
     minAndroid: app.minPlatform ? (named ? `Android ${named}` : `API ${app.minPlatform}`) : '',
     certificate: app.certificate,
     apkUrl: app.assetUrl.startsWith('https://') ? app.assetUrl : '',
+    versionCode: app.versionCode && app.versionCode > 0 ? app.versionCode : 0,
   };
 }
 
@@ -58,6 +60,7 @@ export function releaseFacts(releaseJson: string, assetJson: string, count: numb
     minAndroid: api ? (named ? `Android ${named}` : `API ${api}`) : '',
     certificate: asset ? tagValue(asset, 'apk_certificate_hash') : '',
     apkUrl: urls.find((url) => url.endsWith('.apk')) ?? urls[0] ?? '',
+    versionCode: Number(asset ? tagValue(asset, 'version_code') : '') > 0 ? Number(tagValue(asset!, 'version_code')) : 0,
   };
 }
 

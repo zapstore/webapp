@@ -182,8 +182,10 @@ test('stacks keep only the apps the catalog shows, and a stack with none is drop
   ]);
   process.env.DATA_DIR = dir;
   const previousCatalog = process.env.CATALOG_PUBKEY;
+  const previousStack = process.env.CATALOG_STACK_PUBKEY;
   // Main stacks are the catalog key's, so this fixture signs them with that key.
   process.env.CATALOG_PUBKEY = CATALOG;
+  delete process.env.CATALOG_STACK_PUBKEY;
   try {
     const community = await communityStacks();
     assert.deepEqual(community.map((stack) => [stack.name, stack.count, stack.apps.map((a) => a.ident)]), [['Tools', 2, ['com.example.one', 'com.example.two']]]);
@@ -204,6 +206,34 @@ test('stacks keep only the apps the catalog shows, and a stack with none is drop
   } finally {
     if (previousCatalog === undefined) delete process.env.CATALOG_PUBKEY;
     else process.env.CATALOG_PUBKEY = previousCatalog;
+    if (previousStack === undefined) delete process.env.CATALOG_STACK_PUBKEY;
+    else process.env.CATALOG_STACK_PUBKEY = previousStack;
+  }
+});
+
+test('stacks re-signed by CATALOG_STACK_PUBKEY lead, and the listing key’s copies stay out of the other list', async () => {
+  const one = `32267:${DEV}:com.example.one`;
+  const next = '12'.repeat(32);
+  const dir = relayDir([
+    ...app('com.example.one', 'One', '1'),
+    event(30267, 's1', [['d', 'tools'], ['name', 'Old tools'], ['a', one]], 50, CATALOG),
+    event(30267, 's2', [['d', 'tools'], ['name', 'New tools'], ['a', one]], 80, next),
+    event(30267, 's3', [['d', 'signers'], ['name', 'Signers'], ['a', one]], 90, next),
+    event(30267, 's4', [['d', 'mine'], ['name', 'Mine'], ['a', one]], 70, FAN),
+  ]);
+  process.env.DATA_DIR = dir;
+  const previousCatalog = process.env.CATALOG_PUBKEY;
+  const previousStack = process.env.CATALOG_STACK_PUBKEY;
+  process.env.CATALOG_PUBKEY = CATALOG;
+  process.env.CATALOG_STACK_PUBKEY = next;
+  try {
+    assert.deepEqual((await allCommunityStacks()).map((stack) => stack.name), ['Signers', 'New tools']);
+    assert.deepEqual((await allStacks('')).stacks.map((stack) => stack.name), ['Mine']);
+  } finally {
+    if (previousCatalog === undefined) delete process.env.CATALOG_PUBKEY;
+    else process.env.CATALOG_PUBKEY = previousCatalog;
+    if (previousStack === undefined) delete process.env.CATALOG_STACK_PUBKEY;
+    else process.env.CATALOG_STACK_PUBKEY = previousStack;
   }
 });
 
@@ -215,7 +245,9 @@ test('a stack page shows fifteen apps a page, with Newer and Older, and activity
   ]);
   process.env.DATA_DIR = dir;
   const previousCatalog = process.env.CATALOG_PUBKEY;
+  const previousStack = process.env.CATALOG_STACK_PUBKEY;
   process.env.CATALOG_PUBKEY = CATALOG;
+  delete process.env.CATALOG_STACK_PUBKEY;
   try {
     const { renderToString } = await import('@webjsdev/core');
     const { default: StackRoute } = await import('../../app/stacks/[key]/[id]/page.ts');
@@ -246,5 +278,7 @@ test('a stack page shows fifteen apps a page, with Newer and Older, and activity
   } finally {
     if (previousCatalog === undefined) delete process.env.CATALOG_PUBKEY;
     else process.env.CATALOG_PUBKEY = previousCatalog;
+    if (previousStack === undefined) delete process.env.CATALOG_STACK_PUBKEY;
+    else process.env.CATALOG_STACK_PUBKEY = previousStack;
   }
 });

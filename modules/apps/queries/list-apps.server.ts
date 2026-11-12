@@ -1,11 +1,12 @@
 'use server';
 
 import { plainLead } from '#modules/apps/parse.ts';
-import { iconSrc, listingRefs, listingsById, type ListingRef } from '#modules/catalog/read.server.ts';
+import { withAuthors } from '#modules/apps/queries/authors.server.ts';
+import { iconSrc, listingRefs, listingsById, type CatalogApp, type ListingRef } from '#modules/catalog/read.server.ts';
 import type { AppList, SearchHit } from '#modules/apps/types.ts';
 
-/** Latest releases: five rows of the three-column grid. */
-const PAGE_SIZE = 15;
+/** Latest releases: eight rows of the two-column list. */
+const PAGE_SIZE = 16;
 /** A tag lists four rows of three, as search does. */
 const TAG_PAGE_SIZE = 12;
 /** Listings read per page. Some are not shown by the catalog, so it reads well past the page. */
@@ -15,10 +16,10 @@ const READ_FACTOR = 4;
  * One page of listings, most recently updated first. `cursor` is the `next` of the page before.
  * `back` is the `prev` of the page after, and reads the page that ends just before it.
  */
-export async function listApps(tag: string, cursor: string, back = ''): Promise<AppList> {
+export async function listApps(tag: string, cursor: string, back = '', pageSize = 0): Promise<AppList> {
   const before = parseCursor(back);
   const after = before ? null : parseCursor(cursor);
-  const size = tag ? TAG_PAGE_SIZE : PAGE_SIZE;
+  const size = pageSize || (tag ? TAG_PAGE_SIZE : PAGE_SIZE);
   const limit = size * READ_FACTOR;
   const refs = await listingRefs({
     ...(tag ? { '#t': [tag] } : {}),
@@ -28,6 +29,7 @@ export async function listApps(tag: string, cursor: string, back = ''): Promise<
   const rows = new Map((await listingsById(refs.map((ref) => ref.appId))).filter((row) => row.name).map((row) => [row.appId, row]));
 
   const apps: SearchHit[] = [];
+  const picked: CatalogApp[] = [];
   const shown = new Set<string>();
   let last: ListingRef | null = null;
   for (const ref of refs) {
@@ -36,8 +38,10 @@ export async function listApps(tag: string, cursor: string, back = ''): Promise<
     const row = rows.get(ref.appId);
     if (!row || shown.has(ref.appId)) continue;
     shown.add(ref.appId);
-    apps.push({ ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content) });
+    picked.push(row);
+    apps.push({ ident: row.appId, name: row.name, icon: iconSrc(row.icon, row.iconUrl), summary: row.summary || plainLead(row.content), ...(!tag && row.version ? { version: row.version, releasedAt: row.releaseDate } : {}) });
   }
+  await withAuthors(apps, picked);
   // Nothing more lies in the direction read when the walk reached the end of what the database returned.
   const exhausted = last === null || (last === refs.at(-1) && refs.length < limit);
   const near = refs[0] ?? null;

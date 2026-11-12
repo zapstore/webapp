@@ -8,11 +8,15 @@ export function hostOf(url: string): string {
   return URL.parse(url)?.hostname ?? url;
 }
 
-const COMPACT = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const FULL = new Intl.NumberFormat('en-US');
+/** 1,200 as `1.2k`, 290,180 as `290k`, 2,000,000 as `2m`: one decimal below ten of a unit, none above, as on Android. */
+export function compactSats(sats: number): string {
+  const scaled = (value: number, suffix: string) => (value >= 10 ? Math.round(value).toString() : String(Math.round(value * 10) / 10)) + suffix;
+  if (sats >= 1_000_000) return scaled(sats / 1_000_000, 'm');
+  if (sats >= 1_000) return scaled(sats / 1_000, 'k');
+  return String(sats);
+}
 
-/** `2,100 sats`, `1 sat`, `1.2M sats`. Compact from 10,000 up. */
+/** `2.1k sats`, `1 sat`, `126 sats`. */
 export function satsLabel(sats: number): string {
-  const text = sats >= 10_000 ? COMPACT.format(sats) : FULL.format(sats);
-  return `${text} ${sats === 1 ? 'sat' : 'sats'}`;
+  return `${compactSats(sats)} ${sats === 1 ? 'sat' : 'sats'}`;
 }

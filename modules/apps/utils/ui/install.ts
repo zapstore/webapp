@@ -63,13 +63,13 @@ export function installModal(app: AppPage) {
 
         <div class="grid gap-4">
           ${step(1, 'Download Zapstore',
-            html`<a href=${APK_URL} class=${buttonClass('primary', 'sm')}>Download</a>`,
+            html`<a href=${APK_URL} data-no-router class=${buttonClass('primary', 'sm')}>Download</a>`,
             html`<img src="/public/download-qr.svg" alt=${`QR code for ${APK_SHARE_URL}`} width="144" height="144" class="size-36 rounded-md bg-white p-1 [image-rendering:pixelated]">`,
             bullets([
               [html`Scan the code with your phone’s camera`, 'max-md:hidden'],
               html`Tap ${strong('Download anyway')} if the browser warns about the file`,
               html`Allow your browser to ${strong('install unknown apps')} if Android asks`,
-              html`Open Zapstore and finish the short setup`,
+              html`Open Zapstore and finish the onboarding`,
             ]))}
           ${step(2, `Open ${app.name} in Zapstore`,
             html`<a href=${pageUrl} class=${buttonClass('primary', 'sm')}>Open</a>`,

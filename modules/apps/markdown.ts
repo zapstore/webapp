@@ -45,10 +45,12 @@ const mention = {
 let localContent = false;
 let headingSeen = new Map<string, number>();
 
-renderer.image = function ({ href, text }) {
+renderer.image = function ({ href, text, title }) {
   const url = imageUrl(href);
   if (!url) return '';
-  return `<img src="${escapeAttr(url)}" alt="${escapeAttr(text)}">`;
+  // Our own articles may name what an image is, as `phone` for a screenshot of the Android app.
+  const kind = localContent && title ? ` title="${escapeAttr(title)}"` : '';
+  return `<img src="${escapeAttr(url)}" alt="${escapeAttr(text)}"${kind}>`;
 };
 
 renderer.heading = function ({ tokens, depth, text }) {
@@ -128,6 +130,11 @@ function headingId(text: string, seen: Map<string, number>): string {
   const n = seen.get(base) ?? 0;
   seen.set(base, n + 1);
   return n === 0 ? base : `${base}-${n}`;
+}
+
+/** The id a heading with this text gets in our own articles. */
+export function slugOf(text: string): string {
+  return slugify(plainHeading(text));
 }
 
 function slugify(value: string): string {

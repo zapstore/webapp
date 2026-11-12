@@ -299,6 +299,69 @@ export function openFeed(source: FeedSource, resolve: ResolveApps, onState: (sta
   };
 }
 
+/** Comments and zaps others sent to `me`: replies to their comments, comments on their apps, and zaps paid to them. Newest first. */
+export function inboxEntries(store: EventStore, me: string, limit = CANDIDATES): FeedEntry[] {
+  const out: FeedEntry[] = [];
+  for (const event of store.getByFilters({ kinds: [1111], '#p': [me] })) {
+    const appId = appOfCoordinate(tagValue(event.tags, 'A'));
+    if (event.pubkey === me || !appId || !event.content.trim() || !isValidComment(event)) continue;
+    out.push({ id: event.id, createdAt: event.created_at, pubkey: event.pubkey, appId, raw: event.content, sats: 0 });
+  }
+  for (const event of store.getByFilters({ kinds: [9735], '#p': [me] })) {
+    const sats = Math.floor((getZapAmount(event) ?? 0) / 1000);
+    const request = getZapRequest(event);
+    const sender = getZapSender(event);
+    const named = [...tagValues(event.tags, 'a'), ...tagValues(request?.tags ?? [], 'a')];
+    const appId = named.map(appOfCoordinate).find(Boolean) ?? '';
+    if (sats <= 0 || !sender || sender === me || !appId || !isValidZap(event)) continue;
+    out.push({ id: event.id, createdAt: event.created_at, pubkey: sender, appId, raw: request?.content ?? '', sats });
+  }
+  out.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
+  return out.slice(0, limit);
+}
+
+/**
+ * What others sent to one key, as items, newest first, redrawn as relays answer: the catalog relay and the relays the
+ * Android app reads are asked for kinds 1111 and 9735 that tag `me`. It shares the page's one {@link socialHub}.
+ */
+export function openInbox(source: { relay: string; me: string }, resolve: ResolveApps, onItems: (items: ActivityItem[]) => void, count = 30): { stop(): void; refresh(): void } {
+  const hub = socialHub();
+  const relay = normalizeURL(source.relay);
+  const urls = [relay, ...COMMENT_RELAYS.map(normalizeURL).filter((url) => url !== relay)];
+  const filters: Filter[] = [{ kinds: [1111, 9735], '#p': [source.me], limit: READ }];
+  let closed = false;
+  const emit = () => {
+    if (closed) return;
+    const entries = inboxEntries(hub.store, source.me, CANDIDATES);
+    const ids = [...new Set(entries.map((entry) => entry.appId))].filter((id) => id && !apps.has(id) && !asking.has(id)).slice(0, ASK);
+    if (ids.length) {
+      for (const id of ids) asking.add(id);
+      resolve(ids).then((found) => {
+        for (const id of ids) apps.set(id, found[id] ?? null);
+      }, () => {}).finally(() => {
+        for (const id of ids) asking.delete(id);
+        hub.touch();
+      });
+    }
+    onItems(feedItems(hub.store, entries, apps, [], count));
+  };
+  const stops = [hub.listen(emit)];
+  void hub.restore(filters);
+  const ask = () => {
+    if (!closed) stops.push(hub.watch(urls, filters, { answered() {}, done() {} }));
+  };
+  ask();
+  emit();
+  return {
+    /** Asks the relays again, as when the visitor opens the inbox. */
+    refresh: ask,
+    stop() {
+      closed = true;
+      for (const stop of stops) stop();
+    },
+  };
+}
+
 /** Asks the site which of these apps the catalog shows. A failed request leaves them unknown, and they are asked again. */
 export const shownFromSite: ResolveApps = async (ids) => {
   const res = await fetch(`/shown?${ids.map((id) => `id=${encodeURIComponent(id)}`).join('&')}`);

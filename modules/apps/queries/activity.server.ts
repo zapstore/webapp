@@ -5,10 +5,11 @@ import { readProfiles } from '#modules/catalog/profile.server.ts';
 import type { NostrEvent } from '#modules/catalog/event.server.ts';
 import { iconSrc, listingsById, recentComments, recentZaps } from '#modules/catalog/read.server.ts';
 import { tagValue, tagValues } from '#modules/apps/tags.ts';
-import type { ActivityItem, StackCard } from '#modules/apps/types.ts';
+import type { ActivityItem, SearchHit, StackCard } from '#modules/apps/types.ts';
 import { catalogPubkey } from '#modules/apps/catalog.server.ts';
 import { recentStacks } from '#modules/apps/queries/stacks.server.ts';
-import { appOfCoordinate, invoiceSats, mentionsIn, notePreview } from '#modules/apps/activity.ts';
+import { appOfCoordinate, invoiceSats, mentionsIn, notePreview, releaseItem, stackItem } from '#modules/apps/activity.ts';
+import { recentReleases } from '#modules/apps/queries/releases.server.ts';
 
 /** Stacks read for the feed, newest change first. */
 const STACKS = 6;
@@ -17,29 +18,31 @@ const READ = 60;
 /** A ceiling on the receipts read for the totals, far above what the relay holds. */
 const ALL_ZAPS = 200_000;
 
+/** Releases the feed can page through before it asks the relays for more. */
+const RELEASES = 60;
+
 /**
- * What the site hands the Activity feed: the catalog key, and the stacks their curators published or
- * changed, newest first. The comments and zaps in it are read in the browser, from the same copy the app
- * pages read.
+ * What the site hands the Activity feed: the catalog key, and what the site itself holds, which is the latest
+ * releases and the stacks their curators published or changed, newest first. They are in the page, so they show
+ * at once. The comments and zaps are read in the browser, from the same copy the app pages read, and join them.
  */
-export async function activitySeed(): Promise<{ catalog: string; stacks: ActivityItem[] }> {
-  const stacks = (await recentStacks(STACKS).catch(() => [])).flatMap(stackItem);
-  return { catalog: catalogPubkey(), stacks };
+export async function activityFeedSeed(): Promise<{ catalog: string; stacks: ActivityItem[] }> {
+  const [stacks, releases] = await Promise.all([
+    recentStacks(STACKS).catch(() => []),
+    recentReleases(RELEASES).catch((): SearchHit[] => []),
+  ]);
+  return { catalog: catalogPubkey(), stacks: [...stacks.flatMap(stackItem), ...releases.flatMap(releaseItem)] };
 }
 
-/** A stack its curator published or changed, as an entry. A stack always has an app, or it is not a card. */
-function stackItem(stack: StackCard): ActivityItem[] {
-  const first = stack.apps[0];
-  if (!first) return [];
-  return [{
-    id: stack.eventId,
-    createdAt: stack.createdAt,
-    app: first,
-    who: stack.curator,
-    text: '',
-    sats: 0,
-    stack: { name: stack.name, href: `/stacks/${stack.curator.npub}/${encodeURIComponent(stack.id)}`, apps: stack.apps, count: stack.count },
-  }];
+/** The catalog key, for a page whose feed holds its own items. */
+export async function activityCatalog(): Promise<string> {
+  return catalogPubkey();
+}
+
+/** The catalog key and the stacks their curators published or changed, without the releases. */
+export async function activitySeed(releases: SearchHit[] = []): Promise<{ catalog: string; stacks: ActivityItem[] }> {
+  const stacks = (await recentStacks(STACKS).catch(() => [])).flatMap(stackItem);
+  return { catalog: catalogPubkey(), stacks: [...stacks, ...releases.flatMap(releaseItem)] };
 }
 
 /** The newest `count` comments, or zaps, that carry a note, for the home page. */

@@ -21,6 +21,8 @@ import { mentionedPubkeys } from '#modules/apps/utils/comment-text.ts';
 const EOSE_WINDOW_MS = 200;
 /** A relay that sends neither EVENT nor EOSE in this long counts as failed. */
 const FIRST_RESPONSE_MS = 10_000;
+/** A relay that has not accepted an event in this long counts as not having. */
+const PUBLISH_MS = 8000;
 /** Re-render at most this often while events pour in. */
 const EMIT_MS = 80;
 /** New events are written to the browser's saved copy in batches this far apart. */
@@ -50,6 +52,19 @@ export interface SocialHub {
    * says EOSE. `done` runs once the window after the first EOSE has closed, or when no relay can answer.
    */
   watch(relays: string[], filters: Filter[], handlers: { answered(): void; done(): void }): () => void;
+  /**
+   * Shows a signed event of the visitor's own at once, then sends it to these relays. Resolves with what each relay said.
+   * The event stays in the store when none took it, so it is seen on this page, and the caller says that it was not sent.
+   * With `local: false` it is only sent, and not shown here: for events that are not comments or zaps.
+   */
+  publish(relays: string[], event: NostrEvent, options?: { local?: boolean }): Promise<Outcome[]>;
+}
+
+/** What one relay said to a published event: `message` is its reason when it refused, as `blocked: not an owner`. */
+export interface Outcome {
+  url: string;
+  ok: boolean;
+  message: string;
 }
 
 let shared: SocialHub | undefined;
@@ -170,6 +185,19 @@ function create(): SocialHub {
       for (const event of [...events, ...profiles]) {
         markFromCache(event);
         add(event);
+      }
+    },
+    async publish(urls, event, options) {
+      if (options?.local !== false) add(event);
+      open += 1;
+      clearTimeout(lingering);
+      try {
+        const results = await relays().publish([...new Set(urls.map(normalizeURL))], event, { timeout: PUBLISH_MS });
+        return results.map((result) => ({ url: result.from, ok: result.ok, message: result.message ?? '' }));
+      } catch {
+        return [];
+      } finally {
+        closed();
       }
     },
     watch(urls, filters, handlers) {

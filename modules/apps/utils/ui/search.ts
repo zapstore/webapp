@@ -3,7 +3,7 @@ import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { CONTAINER, appRow, buttonClass, chipClass } from '#lib/utils/ui.ts';
 import type { Person, SearchHit, StackCard } from '#modules/apps/types.ts';
-import { STACK_CARD, stackItem } from '#modules/apps/utils/ui/browse.ts';
+import { STACK_PLATE_RAISED, stackItem } from '#modules/apps/utils/ui/browse.ts';
 import { SEARCH_FACTS, type SearchFact } from '#modules/apps/search-facts.ts';
 
 const FACT_LABELS: Record<SearchFact, string> = {
@@ -12,11 +12,10 @@ const FACT_LABELS: Record<SearchFact, string> = {
   offline_capable: 'Works offline',
 };
 
-/** What a search on `/apps` carries in its URL: the query, the facts chosen or dropped by hand, and the page. */
+/** What a search on `/apps` carries in its URL: the query, the facts the visitor chose, and the page. */
 export interface SearchState {
   q: string;
-  added: SearchFact[];
-  removed: SearchFact[];
+  facts: SearchFact[];
   page: number;
 }
 
@@ -71,8 +70,8 @@ export function stackMatches(stacks: StackCard[]) {
   return html`
     <section class=${BELOW_HEADER} aria-labelledby="stack-matches-heading">
       <h2 id="stack-matches-heading" class="text-title-2">Stacks</h2>
-      <ul class="-mx-5 mt-3 flex gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-x-8 md:overflow-visible md:px-0 lg:grid-cols-4 lg:gap-x-6 [&::-webkit-scrollbar]:hidden">
-        ${stacks.map((stack) => html`<li data-key=${stack.eventId} class=${STACK_CARD}>${stackItem(stack, true, false, PLATE)}</li>`)}
+      <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        ${stacks.map((stack) => html`<li data-key=${stack.eventId}>${stackItem(stack, true, false, STACK_PLATE_RAISED)}</li>`)}
       </ul>
     </section>
   `;
@@ -104,7 +103,7 @@ export function searchResults(state: SearchState, found: { hits: SearchHit[]; fa
   if (!showsApps(state, found)) return '';
   const { hits, facts } = found;
   const unavailable = found.unavailable === true;
-  const params = (page: number) => pageHref(state.q, state.added, state.removed, page);
+  const params = (page: number) => pageHref(state.q, state.facts, page);
   return html`
     <section class=${BELOW_HEADER} aria-labelledby="results-heading">
       <webjs-frame id="results">
@@ -165,22 +164,17 @@ function empty(state: SearchState, facts: SearchFact[]) {
 }
 
 function hrefWith(state: SearchState, fact: SearchFact): string {
-  const removed = state.removed.filter((f) => f !== fact);
-  const added = removed.length === state.removed.length ? [...state.added, fact] : state.added;
-  return pageHref(state.q, added, removed, 1);
+  return pageHref(state.q, [...state.facts, fact], 1);
 }
 
 function hrefWithout(state: SearchState, fact: SearchFact): string {
-  const added = state.added.filter((f) => f !== fact);
-  const removed = added.length === state.added.length ? [...state.removed, fact] : state.removed;
-  return pageHref(state.q, added, removed, 1);
+  return pageHref(state.q, state.facts.filter((f) => f !== fact), 1);
 }
 
-function pageHref(q: string, added: SearchFact[], removed: SearchFact[], page: number): string {
+function pageHref(q: string, facts: SearchFact[], page: number): string {
   const params = new URLSearchParams({ q });
   if (page > 1) params.set('p', String(page));
-  for (const fact of added) params.append('f', fact);
-  for (const fact of removed) params.append('x', fact);
+  for (const fact of facts) params.append('f', fact);
   return `/apps?${params}`;
 }
 
@@ -190,7 +184,7 @@ export function queryOf(value: string | string[] | undefined): string {
   return (raw ?? '').trim().slice(0, 256);
 }
 
-/** The facts named in `?f=` or `?x=`, in the order the page lists them. */
+/** The facts named in `?f=`, in the order the page lists them. */
 export function factsOf(value: string | string[] | undefined): SearchFact[] {
   const values = Array.isArray(value) ? value : value ? [value] : [];
   return SEARCH_FACTS.filter((fact) => values.includes(fact));

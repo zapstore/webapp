@@ -11,50 +11,42 @@ import { queryFacts, normalizeQuery } from '../../modules/apps/search-facts.ts';
 import type { NostrEvent } from '../../modules/catalog/event.server.ts';
 import { relayDir } from '../catalog/relay-db.ts';
 
-test('search sends one NIP-50 REQ with every fact explicit, then reads the hits from relay.db in search order', async () => {
+test('search sends one NIP-50 REQ with every fact explicit, and a fact phrase in the query filters nothing', async () => {
   const ids = ['com.example.app', 'com.example.other', 'offline.music'];
   process.env.DATA_DIR = relayDir(ids.flatMap(listing));
 
-  const all: { filter: Parameters<Nip50>[0] }[] = [];
+  const asked: Parameters<Nip50>[0][] = [];
   const relay: Nip50 = async (filter) => {
-    all.push({ filter });
-    if (filter.search.startsWith('Offline')) return ['offline.music'];
+    asked.push(filter);
     return ['not.listed', 'com.example.other', 'com.example.app'];
   };
-  // The name probe (limit 5) runs first when the query has a fact phrase.
-  const asked = (n: number) => all.filter((a) => a.filter.limit === 13)[n]!;
-  const result = await searchApps('example open source', ['offline_capable'], ['google_services'], relay);
+  const result = await searchApps('example open source', ['offline_capable'], relay);
 
-  assert.deepEqual(asked(0).filter, {
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0], {
     kinds: [32267],
     limit: 13,
-    search: 'example open source filter:source_available -filter:google_services filter:offline_capable',
+    search: 'example open source -filter:source_available -filter:google_services filter:offline_capable',
   });
   assert.deepEqual(result.hits.map((hit) => hit.ident), ['com.example.other', 'com.example.app']);
   assert.equal(result.hits[1]!.name, 'Name of com.example.app');
-  assert.deepEqual(result.facts, ['source_available', 'offline_capable']);
+  assert.deepEqual(result.facts, ['offline_capable']);
   assert.equal(result.unavailable, undefined);
 
-  await searchApps('example open source', [], ['source_available'], relay);
-  assert.match(asked(1).filter.search, /^example open source -filter:source_available /);
-
-  await searchApps('Example', [], [], relay);
-  assert.match(asked(2).filter.search, /^Example -filter:source_available/);
-
-  // A query that names an app keeps its fact phrases as words.
-  await searchApps('name of com.example.app open source', [], [], relay);
-  assert.match(asked(3).filter.search, / filter:source_available /);
-  const named = await searchApps('Offline  Music', [], [], relay);
-  assert.deepEqual(named.facts, []);
-  assert.deepEqual(all.find((a) => a.filter.limit === 5)!.filter.search.split(' ').slice(0, 3), ['example', 'open', 'source']);
-  assert.match(asked(4).filter.search, /-filter:offline_capable/);
+  // "offline music" no longer turns the offline filter on; the visitor picks it.
+  const plain = await searchApps('offline music', [], relay);
+  assert.deepEqual(plain.facts, []);
+  assert.match(asked[1]!.search, /^offline music -filter:source_available -filter:google_services -filter:offline_capable$/);
+  const chosen = await searchApps('offline music', ['offline_capable'], relay);
+  assert.deepEqual(chosen.facts, ['offline_capable']);
+  assert.match(asked[2]!.search, / filter:offline_capable$/);
 
   const down: Nip50 = async () => null;
-  assert.deepEqual(await searchApps('example open source', [], [], down), { hits: [], facts: ['source_available'], unavailable: true });
+  assert.deepEqual(await searchApps('example open source', [], down), { hits: [], facts: [], unavailable: true });
 
   let called = false;
   const never: Nip50 = async () => { called = true; return []; };
-  assert.deepEqual(await searchApps('e', [], [], never), { hits: [], facts: [] });
+  assert.deepEqual(await searchApps('e', [], never), { hits: [], facts: [] });
   assert.equal(called, false);
 });
 
@@ -66,23 +58,23 @@ test('a search pages by twelve: it asks the relay for one more than the pages so
     asked.push(filter.limit);
     return ids.slice(0, filter.limit);
   };
-  const first = await searchApps('app', [], [], relay);
+  const first = await searchApps('app', [], relay);
   assert.deepEqual(first.hits.map((hit) => hit.ident), ids.slice(0, 12));
   assert.equal(first.more, true);
-  const second = await searchApps('app', [], [], relay, 2);
+  const second = await searchApps('app', [], relay, 2);
   assert.deepEqual(second.hits.map((hit) => hit.ident), ids.slice(12, 24));
   assert.equal(second.more, true);
-  const third = await searchApps('app', [], [], relay, 3);
+  const third = await searchApps('app', [], relay, 3);
   assert.deepEqual(third.hits.map((hit) => hit.ident), ids.slice(24, 30));
   assert.equal(third.more, undefined);
   assert.deepEqual(asked, [13, 25, 37]);
 
   // A relay that still caps at twelve has no second page.
   const capped: Nip50 = async () => ids.slice(0, 12);
-  const only = await searchApps('app', [], [], capped);
+  const only = await searchApps('app', [], capped);
   assert.equal(only.hits.length, 12);
   assert.equal(only.more, undefined);
-  assert.deepEqual((await searchApps('app', [], [], capped, 2)).hits, []);
+  assert.deepEqual((await searchApps('app', [], capped, 2)).hits, []);
 });
 
 test('people search finds authors by name or address, best match first, and skips keys that only have a profile', async () => {

@@ -1,13 +1,16 @@
 'use server';
 
 import { npubEncode, shortNpub } from '#lib/utils/npub.ts';
-import { catalogPubkey } from '#modules/apps/catalog.server.ts';
+import { signInEnabled } from '#modules/admin/keys.server.ts';
+import { catalogPubkey, catalogStackPubkeys } from '#modules/apps/catalog.server.ts';
 import { activeProof, appCoordinates, zapstorePubkey, type ProofCandidate } from '#modules/apps/coordinates.ts';
 import { securityView } from '#modules/apps/facts.ts';
 import { plainLead } from '#modules/apps/parse.ts';
 import { releaseSource } from '#modules/apps/source.server.ts';
 import { findApp } from '#modules/apps/queries/find-app.server.ts';
 import { renderMarkdown } from '#modules/apps/markdown.ts';
+import { withAuthors } from '#modules/apps/queries/authors.server.ts';
+import { stacksOf } from '#modules/apps/queries/stacks.server.ts';
 import { mentionNames } from '#modules/catalog/mentions.server.ts';
 import { tagValue } from '#modules/apps/tags.ts';
 import { readProfile } from '#modules/catalog/profile.server.ts';
@@ -23,7 +26,8 @@ export async function appPage(ident: string): Promise<AppPage | null> {
 async function buildAppPage(ident: string): Promise<AppPage | null> {
   const [app, row] = await Promise.all([findApp(ident), listing(ident)]);
   if (!app || !row) return null;
-  const listed = row.pubkey.toLowerCase() !== catalogPubkey();
+  const catalogKeys = new Set([...catalogStackPubkeys(), zapstorePubkey]);
+  const listed = !catalogKeys.has(row.pubkey.toLowerCase());
   const [owner, others, source, signer] = await Promise.all([
     publisher(row.certificate),
     related(app.tags, ident),
@@ -31,6 +35,8 @@ async function buildAppPage(ident: string): Promise<AppPage | null> {
     listed ? signerOf(row.pubkey) : null,
   ]);
 
+  const coordinates = social(ident, row.pubkey, owner?.pubkey ?? '');
+  const stacked = await stacksOf(coordinates.coordinates).catch(() => []);
   return {
     ...app,
     publisher: owner,
@@ -39,10 +45,12 @@ async function buildAppPage(ident: string): Promise<AppPage | null> {
     releaseSource: source,
     security: securityView(row.security, row.license),
     certificates: row.certificateCount,
+    sha256: row.sha256,
     releases: releaseNote(row, await mentionNames([row.releaseNotes])),
-    social: social(ident, row.pubkey, owner?.pubkey ?? ''),
+    social: coordinates,
     sources: row.sources,
     related: others,
+    stackedIn: stacked,
   };
 }
 
@@ -61,7 +69,11 @@ function social(ident: string, signer: string, owner: string): AppPage['social']
   const recipients = [...new Set([catalog, signer, owner, zapstorePubkey].map((key) => key.trim().toLowerCase()).filter(Boolean))];
   // Whose relay lists to read: the catalog key, and the C1 proof author or else the listing signer.
   const lists = [...new Set([catalog, owner || signer].map((key) => key.trim().toLowerCase()).filter(Boolean))];
-  return { coordinates: appCoordinates(catalog, ident, signer, owner), lists, recipients };
+  const coordinates = appCoordinates(catalog, ident, signer, owner);
+  // A client writes on the catalog key's coordinate. Zaps are paid to the C1 owner, or else the catalog key.
+  const anchor = coordinates.find((coordinate) => coordinate.split(':')[1] === catalog.trim().toLowerCase()) ?? '';
+  const payee = (owner || catalog).trim().toLowerCase();
+  return { coordinates, lists, recipients, anchor, payee, catalogPayee: !owner, signin: signInEnabled() };
 }
 
 async function publisher(cert: string): Promise<Publisher | null> {
@@ -73,7 +85,8 @@ async function publisher(cert: string): Promise<Publisher | null> {
   if (!proof) return null;
   const owner = proof.pubkey.trim().toLowerCase();
   const npub = npubEncode(owner);
-  const profile = await readProfile(owner);
+  const stored = await readProfile(owner);
+  const profile = stored.name || stored.picture ? stored : (await remoteProfile(owner)) ?? stored;
   return {
     pubkey: owner,
     npub,
@@ -109,5 +122,6 @@ async function related(tags: string[], ident: string): Promise<SearchHit[]> {
     });
     if (hits.length === 6) break;
   }
+  await withAuthors(hits, rows);
   return hits;
 }

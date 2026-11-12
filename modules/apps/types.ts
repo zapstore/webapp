@@ -16,6 +16,8 @@ export interface ActivityItem {
    * the stack's first app, only so the entry always has one.
    */
   stack?: { name: string; href: string; apps: StackCard['apps']; count: number };
+  /** Set when the entry is a release (`createdAt` is its date, `app` the app, `who` unused). */
+  release?: { version: string; summary: string; author?: { name: string; picture: string } };
 }
 
 /** A stack of apps a person curated, as a card or a row. */
@@ -55,12 +57,23 @@ export interface Person {
   nip05: string;
 }
 
-/** One search result row. */
+/** Who claimed an app: the owner of its certificate by an active NIP-C1 proof. */
+export interface Author {
+  name: string;
+  picture: string;
+  npub: string;
+}
+
+/** One search result row. `author` is set only for a claimed app. */
 export interface SearchHit {
   ident: string;
   name: string;
   icon: string;
   summary: string;
+  author?: Author;
+  /** Set on a release list only: the version of the release the row stands for, and when it came out. */
+  version?: string;
+  releasedAt?: number;
 }
 
 /** One page of the catalog. */
@@ -82,6 +95,8 @@ export interface ReleaseFacts {
   minAndroid: string;
   certificate: string;
   apkUrl: string;
+  /** The release's version_code, 0 when it names none. */
+  versionCode: number;
 }
 
 /** A kind-32267 listing plus the release facts joined onto it. */
@@ -125,6 +140,10 @@ export interface ReleaseNote {
 
 /** One entry in the feed: a comment, or a zap. A zap has `sats` and may carry no text. */
 export interface AppComment {
+  /** The event id, which a reply names. */
+  id: string;
+  /** The author's pubkey, which a reply names. */
+  pubkey: string;
   author: string;
   /** A small https picture, or '' for the initial. */
   avatar: string;
@@ -151,8 +170,6 @@ export interface SocialState {
   comments: number;
   zaps: number;
   sats: number;
-  /** Comments on the app id from any coordinate that is not a known pubkey's, such as another catalog's, threaded, newest first. Zaps have no such list. */
-  other: AppComment[];
   settled: boolean;
   unreachable: boolean;
 }
@@ -169,9 +186,25 @@ export interface AppPage extends AppDetail {
   releaseSource: string;
   security: SecurityView;
   certificates: number;
+  /** The shown APK's SHA-256, from its asset's `x` tag. */
+  sha256: string;
   releases: ReleaseNote[];
   /** What the browser needs to read comments and zaps from relays. */
-  social: { coordinates: string[]; lists: string[]; recipients: string[] };
+  social: {
+    coordinates: string[];
+    lists: string[];
+    recipients: string[];
+    /** The coordinate a comment or zap is written on: the catalog key's. '' when the site has no catalog key. */
+    anchor: string;
+    /** Who a zap is paid to: the C1 owner, or else the catalog key. */
+    payee: string;
+    /** True when no developer owns the app's proof, so the payee is the catalog key. */
+    catalogPayee: boolean;
+    /** True when visitors can sign in here, so the page offers to comment and reply. */
+    signin: boolean;
+  };
   sources: string[];
   related: SearchHit[];
+  /** Public stacks that list this app, newest first. */
+  stackedIn: StackCard[];
 }

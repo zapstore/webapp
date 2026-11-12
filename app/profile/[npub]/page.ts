@@ -4,11 +4,12 @@ import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { nprofileKey } from '#lib/utils/naddr.ts';
 import { npubEncode, pubkeyFrom } from '#lib/utils/npub.ts';
-import { CONTAINER, appRow } from '#lib/utils/ui.ts';
+import { CONTAINER, appRow, countBadge } from '#lib/utils/ui.ts';
 import { stackItem } from '#modules/apps/utils/ui/browse.ts';
+import '#modules/admin/components/own-apps-note.ts';
 import '#modules/admin/components/profile-extras.ts';
 import '#modules/apps/components/activity-feed.ts';
-import { activitySeed } from '#modules/apps/queries/activity.server.ts';
+import { activityCatalog } from '#modules/apps/queries/activity.server.ts';
 import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
 import { richHtml } from '../../../modules/apps/queries/rich-text.server.ts';
 import { profilePage } from '#modules/profile/queries/profile-page.server.ts';
@@ -50,9 +51,9 @@ export async function generateMetadata({ params }: PageProps<'/profile/[npub]'>)
 export default async function ProfileRoute({ params }: PageProps<'/profile/[npub]'>) {
   const pubkey = keyOf(params.npub);
   const p = await profilePage(pubkey);
-  const [[about], seed] = await Promise.all([
+  const [[about], catalog] = await Promise.all([
     richHtml([p.about]),
-    activitySeed().catch(() => ({ catalog: '', stacks: [] })),
+    activityCatalog().catch(() => ''),
   ]);
   return html`
     <main id="main" class="flex-1">
@@ -61,7 +62,6 @@ export default async function ProfileRoute({ params }: PageProps<'/profile/[npub
           ${avatar(p.hasName ? p.name : '', p.picture, 72)}
           <div class="min-w-0 flex-1">
             <h1 class="truncate text-title-1">${p.name}</h1>
-            <p class="mt-1.5 break-all text-body-sm leading-[1.45] text-text-2">${p.npub}</p>
             ${p.nip05 || p.website ? html`
               <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-text-2">
                 ${p.nip05 ? html`<span class="break-all">${p.nip05.replace(/^_@/, '')}</span>` : ''}
@@ -75,21 +75,24 @@ export default async function ProfileRoute({ params }: PageProps<'/profile/[npub
 
       ${p.apps.length ? html`
         <section class="${CONTAINER} pb-10" aria-labelledby="profile-apps">
-          <h2 id="profile-apps" class="mb-3 text-title-4">Apps <span class="text-text-3 tabular-nums">${p.apps.length}</span></h2>
+          <h2 id="profile-apps" class="mb-3 flex items-center gap-2 text-title-4">Apps ${countBadge(p.apps.length)}</h2>
+          <own-apps-note pubkey=${pubkey} count=${p.apps.length} class="block"></own-apps-note>
           <ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">${p.apps.map((app) => appRow(app))}</ul>
         </section>
-      ` : ''}
+      ` : html`
+        <own-apps-note pubkey=${pubkey} count="0" class="${CONTAINER} block pb-10"></own-apps-note>
+      `}
       ${p.stacks.length ? html`
         <section class="${CONTAINER} pb-10" aria-labelledby="profile-stacks">
-          <h2 id="profile-stacks" class="mb-3 text-title-4">Stacks <span class="text-text-3 tabular-nums">${p.stacks.length}</span></h2>
-          <ul class="grid gap-x-8 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 id="profile-stacks" class="mb-3 flex items-center gap-2 text-title-4">Stacks ${countBadge(p.stacks.length)}</h2>
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             ${p.stacks.map((stack) => html`<li data-key=${stack.eventId}>${stackItem(stack, false)}</li>`)}
           </ul>
         </section>
       ` : ''}
-      <section class="${CONTAINER} pb-20" aria-labelledby="activity-heading">
+      <section id="activity" class="${CONTAINER} pb-20 scroll-mt-24" aria-labelledby="activity-heading">
         <h2 id="activity-heading" class="text-title-2">Activity</h2>
-        <activity-feed catalog=${seed.catalog} author=${pubkey} class="block"></activity-feed>
+        <activity-feed catalog=${catalog} author=${pubkey} stacks=${JSON.stringify(p.activity)} class="block"></activity-feed>
       </section>
       <profile-extras pubkey=${pubkey}></profile-extras>
     </main>

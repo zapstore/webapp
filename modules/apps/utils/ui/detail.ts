@@ -1,54 +1,62 @@
 import { html, unsafeHTML } from '@webjsdev/core';
 import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
-import { CARD, CARD_TITLE, CONTAINER, LINK, OVERLAY, appRow, appTile, buttonClass, closeButton, versionPill } from '#lib/utils/ui.ts';
+import { CARD, CARD_TITLE, CONTAINER, LINK, appRow, appTile, buttonClass, versionPill } from '#lib/utils/ui.ts';
 import type { AppPage } from '#modules/apps/types.ts';
 import { dateLabel, hostOf } from '#modules/apps/utils/format.ts';
-import { authorWidget, securityCard, verifiedButton, verifiedDialog } from '#modules/apps/utils/ui/evidence.ts';
+import { catalogSource, securityCard, unclaimedButton, unclaimedDialog, verifiedButton, verifiedDialog } from '#modules/apps/utils/ui/evidence.ts';
+import { sourceLine } from '#modules/apps/utils/ui/source.ts';
 import { installButton, installModal } from '#modules/apps/utils/ui/install.ts';
 import '#modules/apps/components/app-comments.ts';
+import '#modules/apps/components/app-zaps.ts';
+import { stackHref } from '#modules/apps/utils/ui/browse.ts';
 import '#modules/admin/components/app-extras.ts';
+import '#modules/admin/components/app-edit.ts';
+import '#modules/admin/components/proof-claim.ts';
 import '#modules/apps/components/screenshot-gallery.ts';
 
-/** 88px tile, the name with the verified seal when a C1 proof backs the app, the developer, version and release date. Install is in the latest release card. */
+/** 88px tile, the name level with its top and the byline level with its bottom (as on Android): the claimed author with the seal, an unclaimed signer with the amber mark, or where a catalog app comes from. The version lives in the release card. */
 export function appHead(app: AppPage) {
-  const latest = app.releases[0];
   return html`
     <section class="${CONTAINER} pt-4 md:pt-6" aria-labelledby="app-name">
-      <div class="flex items-start gap-5 md:gap-7">
-        ${appTile(app, 88)}
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 id="app-name" class="min-w-0 text-title-1 font-bold break-words">${app.name}</h1>
-            ${author(app)}
+      <div class="flex flex-wrap items-start gap-x-5 gap-y-3 md:gap-x-7">
+        ${appTile(app, 72)}
+        <div class="flex min-h-[72px] min-w-[12rem] flex-1 flex-col justify-between gap-1">
+          <h1 id="app-name" class="min-w-0 text-[clamp(30px,1.4vw+18px,40px)] leading-[1.08] font-bold tracking-[-0.02em] break-words">${app.name}</h1>
+          <div class="min-w-0">
+            <div class="min-w-0 text-body-sm text-text-2">${byline(app)}</div>
+            <app-extras ident=${app.ident} status class="mt-2 flex flex-wrap items-center gap-2.5 text-[17px] leading-7 text-text-3 empty:hidden"></app-extras>
           </div>
-          <div class="mt-3 flex flex-wrap items-center gap-2.5 text-[17px] leading-7 text-text-3">
-            ${app.release?.version ? versionPill(app.release.version, '', true) : ''}
-            ${latest?.date ? html`<span>released on <time datetime=${new Date(latest.date * 1000).toISOString().slice(0, 10)}>${dateLabel(latest.date)}</time></span>` : ''}
-            <app-extras ident=${app.ident} status class="contents"></app-extras>
-          </div>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2 max-md:w-full max-md:justify-end">
+          <app-edit ident=${app.ident} name=${app.name}></app-edit>
+          <proof-claim ident=${app.ident} name=${app.name} ?claimed=${!!app.publisher}></proof-claim>
         </div>
       </div>
     </section>
     ${installModal(app)}
     ${verifiedDialog(app)}
+    ${unclaimedDialog(app)}
   `;
 }
 
-/** "by [picture] Name [check]": the C1 proof owner linked to their profile, with the seal that opens how it was checked. Without a proof the header says nothing about authorship. */
-function author(app: AppPage) {
-  const p = app.publisher;
-  if (!p) return '';
-  return html`
-    <div class="flex items-center gap-2 text-body-sm text-text-2">
-      <span>by</span>
-      <a href=${`/profile/${p.npub}`} class="group flex items-center gap-2">
-        ${avatar(p.name, p.picture, 22)}
-        <b class="font-semibold text-text group-hover:underline">${p.name}</b>
-      </a>
-      ${verifiedButton()}
-    </div>
+/** One of three: "by [picture] Name [seal]" for a claimed app, "by [picture] Name [amber mark]" for a signer who has not claimed it, or the source line and an info mark for a catalog listing. */
+function byline(app: AppPage) {
+  const who = (name: string, picture: string, npub: string) => html`
+    <span>by</span>
+    <a href=${`/profile/${npub}`} class="group flex min-w-0 items-center gap-2">
+      ${avatar(name, picture, 22)}
+      <b class="truncate font-semibold text-text group-hover:underline">${name}</b>
+    </a>
   `;
+  const p = app.publisher;
+  if (p) return html`<div class="flex min-w-0 flex-wrap items-center gap-2">${who(p.name, p.picture, p.npub)}${verifiedButton()}</div>`;
+  if (app.developerListed && app.signer) {
+    const s = app.signer;
+    return html`<div class="flex min-w-0 flex-wrap items-center gap-2">${who(s.name, s.picture, s.npub)}${unclaimedButton('signer')}</div>`;
+  }
+  const from = catalogSource(app);
+  return html`<div class="flex min-w-0 flex-wrap items-center gap-2">${from ? sourceLine(from, 'text-text-2') : html`<span>Listed by the Zapstore catalog</span>`}${unclaimedButton('catalog')}</div>`;
 }
 
 /** Thumbnails in a scrolling strip; a click opens them full size. */
@@ -102,71 +110,114 @@ export function aboutSection(app: AppPage) {
         ${generated}
         ${app.aboutFromApk ? html`<p class=${note}><span aria-hidden="true">✨</span> Summary generated by Zapstore from source.</p>` : ''}
       `}
-      ${app.tags.length ? html`
-        <ul class="mt-6 flex flex-wrap gap-2">
-          ${app.tags.map((c) => html`<li><a href=${`/apps?tag=${encodeURIComponent(c)}`} class="inline-flex h-[30px] items-center rounded-full bg-surface-2 px-3 text-caption text-text-2 transition-colors duration-140 hover:bg-surface-3 hover:text-text">${c.replace(/-/g, ' ')}</a></li>`)}
-        </ul>
-      ` : ''}
     </section>
   `;
 }
 
-const RELEASE_ID = 'release-notes';
+/** The zap row: the total and the zappers' faces, drawn in the browser once someone is known to have zapped. */
+export function zapsRow(app: AppPage) {
+  return html`<app-zaps ident=${app.ident} coordinates=${app.social.coordinates.join(',')} lists=${app.social.lists.join(',')} recipients=${app.social.recipients.join(',')} anchor=${app.social.anchor} payee=${app.social.payee} ?catalog=${app.social.catalogPayee} name=${app.name} id="zaps" class="block scroll-mt-24"></app-zaps>`;
+}
+
+/** "Stacked in": one pill per curator whose public stack lists the app, newest first, wrapping. A pill opens the stack. */
+export function stackedIn(app: AppPage) {
+  if (app.stackedIn.length === 0) return '';
+  return html`
+    <section class="mt-6" aria-labelledby="stacked-in-heading">
+      <h2 id="stacked-in-heading" class="text-label text-text-3 uppercase">Stacked in</h2>
+      <ul class="mt-3 flex flex-wrap gap-2.5">
+        ${app.stackedIn.map((stack) => html`
+          <li class="min-w-0 max-w-full">
+            <a href=${stackHref(stack)} class="flex max-w-[280px] items-center gap-2.5 rounded-full bg-surface-2 py-2 pr-5 pl-2 transition-colors duration-140 hover:bg-surface-3">
+              ${avatar(stack.curator.name, stack.curator.picture, 28)}
+              <span class="min-w-0 leading-[1.25]">
+                <b class="block truncate text-caption font-semibold">${stack.curator.name}</b>
+                <small class="block truncate text-caption text-text-3">${stack.name}</small>
+              </span>
+            </a>
+          </li>
+        `)}
+      </ul>
+    </section>
+  `;
+}
+
+/** A value cut in the middle to fit a line, as Android cuts hashes and ids: its start and its end stay. */
+function middle(value: string, max = 24): string {
+  if (value.length <= max) return value;
+  const head = Math.ceil((max - 1) / 2);
+  return `${value.slice(0, head)}…${value.slice(value.length - (max - 1 - head))}`;
+}
+
+const SECTION_LABEL = 'text-label text-text-3 uppercase';
 
 /**
- * One card in the about column: the latest release as a single row that opens the notes, then Privacy and security
- * under its own heading, then Install, so the button comes after the evidence it rests on.
+ * One card in the about column, laid out as Android's Latest release card and its sheet in one: the version and date,
+ * a hairline, the claim and the security read with its permissions, the release notes cut with Read more, then
+ * Install, so the button comes after the evidence it rests on. There is no popover: the web has the room.
  */
 export function installBand(app: AppPage) {
   const latest = app.releases[0];
-  const facts = latest ? [dateLabel(latest.date), app.release?.sizeLabel ?? '', app.release?.minAndroid ? `${app.release.minAndroid}+` : ''].filter(Boolean) : [];
   return html`
     <section id="latest-release" class="${CARD} scroll-mt-24 p-5" aria-labelledby="latest-release-heading">
+      <h2 id="latest-release-heading" class=${CARD_TITLE}>Latest release</h2>
       ${latest ? html`
-        <h2 id="latest-release-heading" class=${CARD_TITLE}>Latest release</h2>
-        <button type="button" popovertarget=${RELEASE_ID}
-          class="mt-3 flex w-full cursor-pointer items-center gap-3 rounded-md bg-surface-2 px-3.5 py-3 text-left transition-colors duration-140 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-text">
+        <div class="mt-3 flex items-center gap-3">
           ${versionPill(latest.version)}
-          <span class="min-w-0 flex-1 truncate text-body-sm text-text-2 tabular-nums">${facts.join(' · ')}</span>
-          <span class="inline-flex shrink-0 items-center gap-1 text-body-sm font-medium text-action-text">${latest.notes ? 'Release notes' : 'Details'}${icon('chevron-right', 'size-4')}</span>
-        </button>
-        ${releaseDialog(app)}
+          <span class="min-w-0 flex-1 truncate text-body-sm text-text-2 tabular-nums">${dateLabel(latest.date)}</span>
+        </div>
+        <hr class="mt-3 mb-4 border-line">
+      ` : html`<div class="mt-3"></div>`}
+      ${securityCard(app)}
+      ${latest?.notes ? html`
+        <div class="mt-4 border-t border-line pt-4">
+          <h3 class=${SECTION_LABEL}>Release notes</h3>
+          <div class="mt-3">${clampable('release-notes-more', unsafeHTML(latest.notes), 'about notes text-body leading-[1.6] text-text-2 [overflow-wrap:anywhere]', isLong(latest.notes))}</div>
+        </div>
       ` : ''}
-      <div class=${latest ? 'mt-8' : ''}>${securityCard(app)}</div>
-      <div class="mt-7">${installButton(app.name)}</div>
+      <div class="mt-6">${installButton(app.name)}</div>
     </section>
   `;
 }
 
-/** What the app is and who made it: author, package id, license, size, requirements and links. */
+/**
+ * The release, the package and the source as one table, as in Android's release sheet: a hairline between rows, the
+ * label on the left, the value on the right on one line (cut in the middle when it is long), and for a hash or an id a
+ * small copy icon right after the value.
+ */
 export function detailsCard(app: AppPage) {
   const r = app.release;
   const license = app.license.trim().length <= 48 ? app.license.trim() : '';
   const source = app.security.source;
   const sourceNote = 'The repository could not be read or holds no app code';
   const mark = (name: 'check' | 'alert', cls: string, label: string) => html`<span class="inline-flex shrink-0 ${cls}" title=${label} role="img" aria-label=${label}>${icon(name, 'size-4')}</span>`;
-  const rows: [string, unknown][] = [
-    ['Author', authorWidget(app)],
-    ['Package', html`<code class="text-caption text-text break-all">${app.ident}</code>`],
-    ['License', license || source === true
-      ? html`<span class="flex min-w-0 items-center justify-end gap-1.5">${license || 'None declared'}${source === true && license ? mark('check', 'text-verified', 'License read from the repository') : ''}</span>`
-      : ''],
+  type Copy = { value: string; label: string };
+  const copying = (term: string, value: string, label: string): [string, unknown, Copy?] =>
+    [term, value ? middle(value) : '', value ? { value, label: `Copy ${label}` } : undefined];
+  const rows: [string, unknown, Copy?][] = [
     ['Size', r?.sizeLabel ?? ''],
     ['Requires', r?.minAndroid ? `${r.minAndroid}+` : ''],
-    ['Architectures', app.arches.join(', ')],
+    ['Version code', r?.versionCode ? String(r.versionCode) : ''],
+    copying('Package', app.ident, 'package ID'),
+    copying('APK SHA-256', app.sha256 ?? '', 'APK SHA-256'),
+    copying('Signing certificate', r?.certificate ?? '', 'signing certificate SHA-256'),
+    ['License', license || source === true
+      ? html`${license || 'None declared'}${source === true && license ? mark('check', 'text-verified', 'License read from the repository') : ''}`
+      : ''],
     ['Source code', app.repository || source === false
-      ? html`<span class="flex min-w-0 items-center justify-end gap-1.5">${source === false ? mark('alert', 'text-warning', sourceNote) : ''}${app.repository ? link(app.repository) : 'Not available'}</span>`
+      ? html`${source === false ? mark('alert', 'text-warning', sourceNote) : ''}${app.repository ? link(app.repository) : 'Not available'}`
       : ''],
     ['Website', app.website ? link(app.website) : ''],
   ];
   return html`
-    <section class="${CARD} p-5" aria-labelledby="details-heading">
-      <h2 id="details-heading" class=${CARD_TITLE}>Details</h2>
-      <dl class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 text-body-sm">
-        ${rows.filter(([, value]) => value).map(([term, value]) => html`
-          <div class="flex items-baseline justify-between gap-4">
-            <dt class="shrink-0 text-text-3">${term}</dt>
-            <dd class="flex min-w-0 flex-1 justify-end text-right text-text-2">${value}</dd>
+    <section class="${CARD} overflow-hidden" aria-labelledby="details-heading">
+      <h2 id="details-heading" class="${CARD_TITLE} px-5 pt-5 pb-2">Details</h2>
+      <dl class="text-body-sm">
+        ${rows.filter(([, value]) => value).map(([term, value, copy]) => html`
+          <div class="relative grid min-h-11 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-t border-line px-5">
+            <dt class="text-label text-text-3">${term}</dt>
+            <dd class="flex min-w-0 items-center justify-end gap-1 text-right text-text"><span class="min-w-0 truncate tabular-nums" title=${copy?.value ?? ''}>${value}</span></dd>
+            ${copy ? html`<span class="absolute top-1/2 right-[3px] -translate-y-1/2"><copy-button compact value=${copy.value} label=${copy.label}></copy-button></span>` : ''}
           </div>
         `)}
       </dl>
@@ -178,44 +229,11 @@ function link(url: string) {
   return html`<a href=${url} rel="noopener noreferrer" class="inline-flex min-w-0 items-center gap-1 ${LINK}"><span class="truncate">${hostOf(url)}</span>${icon('external', 'size-3.5 shrink-0')}</a>`;
 }
 
-/** The release in full: what it needs, then the notes in a scrolling body. */
-function releaseDialog(app: AppPage) {
-  const latest = app.releases[0];
-  if (!latest) return '';
-  const r = app.release;
-  const facts: [string, string][] = [
-    ['Released', dateLabel(latest.date)],
-    ['Size', r?.sizeLabel ?? ''],
-    ['Requires', r?.minAndroid ? `${r.minAndroid} or later` : ''],
-    ['Architectures', app.arches.join(', ')],
-  ];
-  return html`
-    <div id=${RELEASE_ID} popover aria-labelledby="release-heading" class="w-[min(100%_-_24px,600px)] ${OVERLAY}">
-      <div class="flex items-center gap-3 border-b border-line px-5 py-4 md:px-6">
-        <h2 id="release-heading" class="min-w-0 truncate text-title-4">${app.name}</h2>
-        ${versionPill(latest.version)}
-        ${closeButton(RELEASE_ID, 'ml-auto')}
-      </div>
-      <div class="max-h-[min(60dvh,520px)] overflow-y-auto px-5 py-4 md:px-6">
-        <dl class="flex flex-wrap gap-x-6 gap-y-2 text-body-sm">
-          ${facts.filter(([, value]) => value).map(([term, value]) => html`
-            <div><dt class="text-caption text-text-3">${term}</dt><dd class="mt-0.5 text-text tabular-nums">${value}</dd></div>
-          `)}
-        </dl>
-        <h3 class="mt-5 text-body-lg font-semibold">Release notes</h3>
-        ${latest.notes
-          ? html`<div class="about mt-2 text-body leading-[1.6] text-text-2 [overflow-wrap:anywhere]">${unsafeHTML(latest.notes)}</div>`
-          : html`<p class="mt-2 text-body-sm text-text-2">The developer did not publish notes for this version.</p>`}
-      </div>
-    </div>
-  `;
-}
-
 /** The section is static. `<app-comments>` opens the relay REQs in the browser after load, so a slow relay never holds the page. */
 export function commentsSection(app: AppPage) {
   return html`
     <section id="activity" class="scroll-mt-24" aria-labelledby="activity-heading">
-      <app-comments ident=${app.ident} coordinates=${app.social.coordinates.join(',')} lists=${app.social.lists.join(',')} recipients=${app.social.recipients.join(',')} ?developer=${!!app.publisher} class="block"></app-comments>
+      <app-comments ident=${app.ident} coordinates=${app.social.coordinates.join(',')} lists=${app.social.lists.join(',')} recipients=${app.social.recipients.join(',')} anchor=${app.social.anchor} version=${app.releases[0]?.version ?? ''} ?signin=${app.social.signin} class="block"></app-comments>
     </section>
   `;
 }
@@ -243,7 +261,7 @@ export function getBand(app: AppPage) {
           ${appTile(app, 64)}
           <div class="min-w-0">
             <h2 id="get-heading" class="text-[clamp(28px,22.5px+1vw,37px)] leading-[1.15] font-bold">Get ${app.name} the private way</h2>
-            <p class="mt-2 max-w-[54ch] text-body leading-[1.5] text-text-2">Be notified of new releases, each one checked before you install.</p>
+            <p class="mt-2 max-w-[54ch] text-body leading-[1.5] text-text-2">Updates checked on your device, and every release verified before it installs.</p>
           </div>
         </div>
         <div class="flex w-full flex-wrap gap-3 md:w-auto">

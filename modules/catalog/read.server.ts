@@ -98,18 +98,19 @@ export async function listingRefs(filter: RefFilter): Promise<ListingRef[]> {
 
 /**
  * Kind 30267 stacks that list at least one app, newest first then lowest id. `author` narrows to
- * one key, `exclude` leaves one out; `after` is the cursor, the last stack of the page before.
+ * one key, `exclude` leaves those keys out; `after` is the cursor, the last stack of the page before.
  */
-export async function stackEvents(filter: { author?: string; exclude?: string; after?: { createdAt: number; id: string }; limit: number }): Promise<NostrEvent[]> {
+export async function stackEvents(filter: { author?: string; exclude?: string | string[]; after?: { createdAt: number; id: string }; limit: number }): Promise<NostrEvent[]> {
   const where = [`e.kind = 30267`, `EXISTS (SELECT 1 FROM json_each(e.tags) WHERE json_extract(value, '$[0]') = 'a')`];
   const params: (string | number)[] = [];
   if (filter.author) {
     where.push('e.pubkey = ?');
     params.push(filter.author.toLowerCase());
   }
-  if (filter.exclude) {
-    where.push('e.pubkey <> ?');
-    params.push(filter.exclude.toLowerCase());
+  const excluded = [...new Set((Array.isArray(filter.exclude) ? filter.exclude : filter.exclude ? [filter.exclude] : []).map((key) => key.toLowerCase()))];
+  if (excluded.length) {
+    where.push(`e.pubkey NOT IN (${marks(excluded)})`);
+    params.push(...excluded);
   }
   if (filter.after) {
     where.push('(e.created_at < ? OR (e.created_at = ? AND e.id > ?))');
@@ -338,10 +339,10 @@ export function perRequest<T>(key: string, load: () => Promise<T>): Promise<T> {
 /** Artifact WebP above this stays on the CDN. A 128px icon lands under it; a bad blob must not inflate the page. */
 const INLINE_ICON = 48 * 1024;
 
-/** Inlined artifact WebP, so the tile paints with the page. Above 48KB, our CDN `icon` class. Otherwise the listing's https URL. */
-export function iconSrc(icon: Uint8Array | null, url: string): string {
+/** Inlined artifact WebP, so the tile paints with the page. Above 48KB, our CDN `icon` class. Otherwise the listing's https URL. `inline` false leaves out the inlining, for a list that is mostly below the fold. */
+export function iconSrc(icon: Uint8Array | null, url: string, inline = true): string {
   const remote = iconClass(url);
-  if (icon && icon.length > 0 && (icon.length <= INLINE_ICON || !remote)) {
+  if (icon && icon.length > 0 && ((inline && icon.length <= INLINE_ICON) || !remote)) {
     return `data:image/webp;base64,${Buffer.from(icon).toString('base64')}`;
   }
   if (remote) return remote;

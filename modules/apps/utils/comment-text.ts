@@ -13,8 +13,8 @@ import {
 /**
  * Comment text to lit templates: Markdown plus Nostr entities. Comments are untrusted, so this never
  * builds an HTML string. Every piece is a template or a text node, which the renderer escapes:
- * raw HTML is shown as text, images are links (nothing loads from a commenter's host), and only
- * `http(s):` links are links. Headings are small on purpose, a comment is not a document.
+ * raw HTML is shown as text, and only `http(s):` links are links. An image is drawn only for a Markdown image
+ * or a bare link to an image file, with no referrer sent, and it still links to the original. Headings are small on purpose, a comment is not a document.
  */
 
 type Names = (pubkey: string) => string;
@@ -30,6 +30,8 @@ const VIEWER = 'https://njump.me/';
 /** Our own stacks and apps, by the ref `stacks/<naddr>`, `stacks/<npub>/<id>`, `apps/<id>` or `apps/<naddr>`. */
 const SITE_LINK = /https?:\/\/(?:www\.)?zapstore\.dev\/((?:stacks|apps)\/[^\s<>"'`)\]]+)/gi;
 const TRAILING = /[.,;:!?]+$/;
+/** A link whose path ends in an image extension. */
+const IMAGE = /^https?:\/\/[^\s?#]+\.(?:jpe?g|png|gif|webp|avif)(?:[?#]\S*)?$/i;
 
 /** Cards fetched so far. `null` is a ref the catalog does not show. */
 const embedded = new Map<string, Embed | null>();
@@ -221,7 +223,7 @@ function inlineToken(token: Token, names: Names, plain: boolean): unknown {
       return link(token as Tokens.Link, names);
     case 'image': {
       const t = token as Tokens.Image;
-      return anchor(t.href, t.text || t.href);
+      return WEB.test(t.href.trim()) ? picture(t.href.trim(), t.text) : anchor(t.href, t.text || t.href);
     }
     default:
       // Inline HTML and anything unknown: the source as text.
@@ -241,7 +243,14 @@ function link(token: Tokens.Link, names: Names): unknown {
     const label = token.autolink ? undefined : children;
     return entity(bech, names, label) ?? children;
   }
+  // A bare link to an image file is the image.
+  if (IMAGE.test(href) && token.text.trim() === href) return picture(href, '');
   return WEB.test(href) ? anchor(href, children) : children;
+}
+
+/** An image from a comment: lazy, capped in size, and a link to the file itself. */
+function picture(href: string, alt: string): TemplateResult {
+  return html`<a href=${href} target="_blank" rel="noopener noreferrer nofollow ugc" class="my-1.5 block w-fit max-w-full"><img src=${href} alt=${alt} loading="lazy" decoding="async" referrerpolicy="no-referrer" class="block max-h-80 max-w-full rounded-md border border-line bg-surface-2 object-contain"></a>`;
 }
 
 function anchor(href: string, label: unknown): unknown {

@@ -38,8 +38,7 @@ test('an older open_source key reads as source_available', () => {
 test('flags, permissions, and prose come from the file', () => {
   const view = securityView(file);
   assert.deepEqual(view.flags, [{ label: 'Differs from source', note: 'Package is not in the source.' }]);
-  assert.deepEqual(view.permissions, [{ id: 'CAMERA', label: 'Camera', note: 'Used for QR codes.' }]);
-  assert.deepEqual(view.other, ['INTERNET', 'org.example.DYNAMIC_RECEIVER']);
+  assert.deepEqual(view.permissions, [{ id: 'CAMERA', label: 'Camera', does: 'Take photos and record video', note: 'Used for QR codes.' }]);
   assert.equal(view.notice, 'Usage leaves the phone.');
   assert.equal(view.body, 'Internet is used to fetch video data.');
   assert.deepEqual(securityProse(file), { warnings: 'Usage leaves the phone.', body: 'Internet is used to fetch video data.' });
@@ -54,4 +53,12 @@ test('a note that starts with a permission id drops it', () => {
 test('text that is not a JSON file is empty', () => {
   assert.deepEqual(factPills('"camera","yes",""\n---\nCAMERA\n---\nprose'), []);
   assert.deepEqual(securityView('The app requests SYSTEM_ALERT_WINDOW.').permissions, []);
+});
+
+test('permissions drop the android.permission prefix, and kinds that share a label read once', () => {
+  const view = securityView(JSON.stringify({ permissions: ['android.permission.READ_CONTACTS', 'WRITE_CONTACTS', 'android.permission.INTERNET', 'POST_NOTIFICATIONS'] }));
+  assert.deepEqual(view.permissions.map((line) => [line.id, line.label, line.does]), [
+    ['READ_CONTACTS', 'Contacts', 'Read and change your contacts'],
+    ['POST_NOTIFICATIONS', 'Notifications', 'Send you notifications'],
+  ]);
 });

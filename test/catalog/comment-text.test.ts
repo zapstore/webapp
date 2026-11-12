@@ -27,13 +27,24 @@ test('single newlines are line breaks', async () => {
   assert.match(await render('one\ntwo'), /one<br>two/);
 });
 
-test('raw html, scripts, images and unsafe links are never live', async () => {
-  const out = await render('<script>alert(1)</script> <img src=x onerror=alert(1)>\n\n[x](javascript:alert(1))\n\n![pic](https://evil.example/p.png)\n\n[ok](https://example.com/a?b=1&c=2)');
+test('raw html, scripts and unsafe links are never live', async () => {
+  const out = await render('<script>alert(1)</script> <img src=x onerror=alert(1)>\n\n[x](javascript:alert(1))\n\n[ok](https://example.com/a?b=1&c=2)');
   assert.doesNotMatch(out, /<script|<img/);
   assert.doesNotMatch(out, /href="javascript:/i);
   assert.match(out, /&lt;script&gt;/);
-  assert.match(out, /<a href="https:\/\/evil\.example\/p\.png"[^>]*>pic<\/a>/);
   assert.match(out, /<a href="https:\/\/example\.com\/a\?b=1&amp;c=2" target="_blank" rel="noopener noreferrer nofollow ugc"/);
+});
+
+test('an image url and a markdown image are drawn, with no referrer, and still link to the file', async () => {
+  const url = 'https://image.nostr.build/e5f37207fb177ef0d32cf98e8c73f94216f1862ebf6d68fe6adcbc8d225f5972.jpg';
+  for (const text of [url, `look\n\n${url}`, `![pic](${url})`]) {
+    const out = await render(text);
+    assert.match(out, new RegExp(`<a href="${url.replace(/\./g, '\\.')}"[^>]*><img src="${url.replace(/\./g, '\\.')}"[^>]*referrerpolicy="no-referrer"`));
+  }
+  // A page that is not an image file, and an image link with its own words, stay links.
+  assert.doesNotMatch(await render('https://example.com/page'), /<img/);
+  assert.doesNotMatch(await render(`[my photo](${url})`), /<img/);
+  assert.doesNotMatch(await render('![x](javascript:alert(1))'), /<img/);
 });
 
 test('bare urls become links, and long words are allowed to break', async () => {

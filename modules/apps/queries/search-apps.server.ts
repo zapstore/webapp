@@ -2,22 +2,21 @@
 
 import { createConnection } from 'node:net';
 import { plainLead } from '#modules/apps/parse.ts';
-import { SEARCH_FACTS, foldQuery, normalizeQuery, queryFacts, type SearchFact } from '#modules/apps/search-facts.ts';
+import { SEARCH_FACTS, type SearchFact } from '#modules/apps/search-facts.ts';
 import { iconSrc, listingsById, type CatalogApp } from '#modules/catalog/read.server.ts';
 import { searchAllowed } from '#modules/apps/search-limit.server.ts';
 import { socketPath } from '#modules/admin/socket.server.ts';
+import { withAuthors } from '#modules/apps/queries/authors.server.ts';
 import type { SearchHit } from '#modules/apps/types.ts';
 
 const MIN_SEARCH_LENGTH = 2;
 /** Four rows of three. The relay is asked for one more than the pages so far, to know whether there is a next. */
 const PAGE_SIZE = 12;
-/** Hits checked for an app the query names. */
-const NAME_PROBE = 5;
 const TIMEOUT_MS = 4000;
 
 export interface SearchResult {
   hits: SearchHit[];
-  /** Facts filtering the result: phrases from the query plus [added], minus [removed]. */
+  /** Facts filtering the result: the ones the visitor chose. */
   facts: SearchFact[];
   /** The relay did not answer. */
   unavailable?: boolean;
@@ -32,18 +31,16 @@ export type Nip50 = (filter: { kinds: number[]; search: string; limit: number })
  * Sends the query to the relay over relay.sock as a NIP-50 REQ, reads the
  * hits from relay.db, and renders them in search order. Every search fact
  * goes in as `filter:` or `-filter:`, so the relay filters on exactly the
- * facts shown.
+ * facts the visitor chose. A fact phrase in the query filters nothing.
  */
 export async function searchApps(
   query: string,
-  added: SearchFact[] = [],
-  removed: SearchFact[] = [],
+  facts: SearchFact[] = [],
   send: Nip50 = nip50,
   page = 1,
 ): Promise<SearchResult> {
   if (query.trim().length < MIN_SEARCH_LENGTH) return { hits: [], facts: [] };
   if (!(await searchAllowed())) return { hits: [], facts: [], unavailable: true };
-  const facts = await searchFacts(query, added, removed, (search) => send({ kinds: [32267], search, limit: NAME_PROBE }));
   const search = [query.trim(), ...SEARCH_FACTS.map((fact) => `${facts.includes(fact) ? '' : '-'}filter:${fact}`)].join(' ');
   const first = (Math.max(1, Math.floor(page)) - 1) * PAGE_SIZE;
   const ranked = await send({ kinds: [32267], search, limit: first + PAGE_SIZE + 1 });
@@ -62,23 +59,8 @@ export async function searchApps(
     summary: row.summary || plainLead(row.content),
     icon: iconSrc(row.icon, row.iconUrl),
   }));
+  await withAuthors(hits, rows);
   return ranked.length > first + PAGE_SIZE ? { hits, facts, more: true } : { hits, facts };
-}
-
-/**
- * A query that names an app adds no facts. Only a query with a fact phrase
- * asks: the relay's own top hits for the plain query, with the facts off.
- */
-async function searchFacts(query: string, added: SearchFact[], removed: SearchFact[], probe: (search: string) => Promise<string[] | null>): Promise<SearchFact[]> {
-  const normalized = normalizeQuery(query);
-  let parsed = queryFacts(normalized);
-  if (parsed.length > 0) {
-    const plain = [query.trim(), ...SEARCH_FACTS.map((fact) => `-filter:${fact}`)].join(' ');
-    const ids = await probe(plain).catch(() => null);
-    const rows = ids ? await listingsById(ids).catch(() => [] as CatalogApp[]) : [];
-    if (rows.some((row) => row.appId.toLowerCase() === normalized || foldQuery(row.name) === normalized)) parsed = [];
-  }
-  return SEARCH_FACTS.filter((fact) => (parsed.includes(fact) || added.includes(fact)) && !removed.includes(fact));
 }
 
 /** relay.sock answers NIP-01, one JSON array per line. It skips the relay's IP rate limit. */

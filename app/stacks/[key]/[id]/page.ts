@@ -3,7 +3,7 @@ import type { PageProps } from '@webjsdev/core';
 import { avatar } from '#lib/utils/avatar.ts';
 import { icon } from '#lib/utils/icons.ts';
 import { pubkeyFrom } from '#lib/utils/npub.ts';
-import { CONTAINER, appRow } from '#lib/utils/ui.ts';
+import { CONTAINER, appRow, countBadge } from '#lib/utils/ui.ts';
 import { stackHref, stackTile } from '#modules/apps/utils/ui/browse.ts';
 import { pageNav } from '#modules/apps/utils/ui/search.ts';
 import '#modules/apps/components/activity-feed.ts';
@@ -70,7 +70,7 @@ export default async function StackRoute({ params, searchParams }: PageProps<'/s
       </section>
       ${catalog ? html`
         <section class="${CONTAINER} pb-20" aria-labelledby="activity-heading">
-          <h2 id="activity-heading" class="text-title-2">Activity</h2>
+          <h2 id="activity-heading" class="text-title-2">Comments</h2>
           <activity-feed catalog=${catalog} address=${`30267:${stack.pubkey}:${stack.id}`} class="block"></activity-feed>
         </section>
       ` : ''}
@@ -86,7 +86,7 @@ function appList(apps: SearchHit[], at: number, href: string) {
   return html`
     <webjs-frame id="apps">
       <div class="mt-8 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="stack-apps" class="text-title-2">Apps <span class="text-text-3 tabular-nums">${apps.length}</span></h2>
+        <h2 id="stack-apps" class="flex items-center gap-2.5 text-title-2">Apps ${countBadge(apps.length)}</h2>
         ${pageNav(at > 1 ? link(at - 1) : null, at < pages ? link(at + 1) : null)}
       </div>
       ${shown.length

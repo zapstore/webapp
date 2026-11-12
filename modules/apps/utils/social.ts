@@ -81,8 +81,7 @@ export function openSocial(source: SocialSource, onState: (state: SocialState) =
   function askEmbeds() {
     const found = appComments(hub.store, coordinates, source.ident);
     const texts = [
-      ...found.main.map((event) => event.content),
-      ...found.other.map((event) => event.content),
+      ...found.map((event) => event.content),
       ...appZaps(hub.store, coordinates).map((event) => getZapRequest(event)?.content ?? ''),
     ];
     const refs = [...new Set(texts.flatMap((text) => embedRefs(text)))];
@@ -158,30 +157,24 @@ function appZaps(store: EventStore, coordinates: Set<string>): NostrEvent[] {
 }
 
 /**
- * Comments on this app, in two lists. The main list is the ones whose root is a coordinate of a known pubkey.
- * The other list is the ones that name the app id in `i` on any other coordinate, such as another catalog's.
- * The store holds every app's comments, so this is what keeps another app's comment, or a reply to it, out.
+ * Comments on this app: the ones whose root is a coordinate of a known pubkey, and the ones that name the app id in
+ * `i` on any other coordinate, such as another catalog's. They are one list. The store holds every app's comments,
+ * so the id check is what keeps another app's comment, or a reply to it, out.
  */
-function appComments(store: EventStore, coordinates: Set<string>, ident: string): { main: NostrEvent[]; other: NostrEvent[] } {
-  const main: NostrEvent[] = [];
-  const other: NostrEvent[] = [];
+function appComments(store: EventStore, coordinates: Set<string>, ident: string): NostrEvent[] {
+  const found: NostrEvent[] = [];
   for (const event of store.getByFilters({ kinds: [1111] })) {
     if (!isValidComment(event)) continue;
     const root = tagValue(event.tags, 'A');
-    if (coordinates.has(root)) main.push(event);
-    else if (root && ident && tagValue(event.tags, 'i') === ident) other.push(event);
+    if (coordinates.has(root) || (root && ident && tagValue(event.tags, 'i') === ident)) found.push(event);
   }
-  return { main, other };
+  return found;
 }
 
-/** Comments threaded and zaps as entries of their own, newest first, with the tally. Comments elsewhere are a list of their own. */
-function view(store: EventStore, coordinates: Set<string>, ident: string): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats' | 'other'> {
+/** Comments threaded and zaps as entries of their own, newest first, with the tally. */
+function view(store: EventStore, coordinates: Set<string>, ident: string): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats'> {
   const names = (pubkey: string) => mentionName(store, pubkey);
-  const found = appComments(store, coordinates, ident);
-  const rows = found.main
-    .map((event) => comment(event, person(store, event.pubkey), names))
-    .filter((row) => row !== null);
-  const elsewhere = found.other
+  const rows = appComments(store, coordinates, ident)
     .map((event) => comment(event, person(store, event.pubkey), names))
     .filter((row) => row !== null);
   const zaps = appZaps(store, coordinates)
@@ -194,12 +187,11 @@ function view(store: EventStore, coordinates: Set<string>, ident: string): Pick<
     comments: rows.length,
     zaps: zaps.length,
     sats: zaps.reduce((total, row) => total + row.sats, 0),
-    other: thread(elsewhere),
   };
 }
 
 /** The same view from a list of events, signatures checked. */
-export function socialView(events: NostrEvent[], coordinates: string[], ident = ''): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats' | 'other'> {
+export function socialView(events: NostrEvent[], coordinates: string[], ident = ''): Pick<SocialState, 'feed' | 'comments' | 'zaps' | 'sats'> {
   const store = new EventStore({ verifyEvent });
   for (const event of events) {
     try {
@@ -211,6 +203,7 @@ export function socialView(events: NostrEvent[], coordinates: string[], ident = 
 
 interface FlatComment {
   id: string;
+  pubkey: string;
   parent: string;
   author: string;
   avatar: string;
@@ -264,6 +257,7 @@ function comment(event: NostrEvent, who: Person, names: (pubkey: string) => stri
   const reply = getCommentReplyPointer(event);
   return {
     id,
+    pubkey: event.pubkey,
     parent: reply?.type === 'event' ? reply.id.toLowerCase() : '',
     author: who.name,
     avatar: who.avatar,
@@ -281,7 +275,7 @@ function zap(event: NostrEvent, who: Person, names: (pubkey: string) => string):
   const sats = Math.floor((getZapAmount(event) ?? 0) / 1000);
   if (sats <= 0) return null;
   const note = clip((getZapRequest(event)?.content ?? '').trim());
-  return { author: who.name, avatar: who.avatar, npub: who.npub, text: note, body: renderBody(note, names), version: '', date: event.created_at, sats, replies: [] };
+  return { id: event.id.toLowerCase(), pubkey: getZapSender(event) ?? '', author: who.name, avatar: who.avatar, npub: who.npub, text: note, body: renderBody(note, names), version: '', date: event.created_at, sats, replies: [] };
 }
 
 /** A cap against abuse, not a design limit. It cuts at a space so a link or an npub is not cut in half. */
