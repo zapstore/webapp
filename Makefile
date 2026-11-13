@@ -64,7 +64,7 @@ bin:
 	bun build lib/vendor/applesauce-entry.ts --outfile=lib/vendor/applesauce.browser.js --format=esm --packages=bundle; \
 	cp -R app components modules lib db "$(BIN)/"; \
 	cp -R public/. "$(BIN)/public/"; \
-	cp package.json bun.lock env.ts loopback.ts tsconfig.json "$(BIN)/"; \
+	cp package.json bun.lock env.ts loopback.ts middleware.ts tsconfig.json "$(BIN)/"; \
 	find "$(BIN)" -name .DS_Store -delete; \
 	bun --bun tailwindcss -i ./public/input.css -o "$(BIN)/public/tailwind.css"; \
 	(cd "$(BIN)" && bun install --production --frozen-lockfile --ignore-scripts); \
