@@ -136,17 +136,6 @@ export async function stackEventsMatching(words: string[], limit: number): Promi
     ORDER BY e.created_at DESC, e.id ASC LIMIT ?`, ...words.map((word) => `%${word.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`), limit);
 }
 
-/** Kind 30267 stacks that list any of these `32267:<pubkey>:<id>` coordinates, newest first then lowest id. */
-export async function stackEventsOf(coordinates: string[], limit: number): Promise<NostrEvent[]> {
-  const list = [...new Set(coordinates)];
-  if (list.length === 0) return [];
-  return events(relayDB(), `
-    SELECT e.* FROM events e
-    WHERE e.kind = 30267
-      AND e.id IN (SELECT event_id FROM tags WHERE key = 'a' AND value IN (${marks(list)}))
-    ORDER BY e.created_at DESC, e.id ASC LIMIT ?`, ...list, limit);
-}
-
 /** One stack by its author and `d` tag. */
 export async function stackEvent(pubkey: string, identifier: string): Promise<NostrEvent | null> {
   return events(relayDB(), `

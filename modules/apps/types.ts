@@ -205,6 +205,4 @@ export interface AppPage extends AppDetail {
   };
   sources: string[];
   related: SearchHit[];
-  /** Public stacks that list this app, newest first. */
-  stackedIn: StackCard[];
 }

@@ -9,7 +9,6 @@ import { sourceLine } from '#modules/apps/utils/ui/source.ts';
 import { installButton, installModal } from '#modules/apps/utils/ui/install.ts';
 import '#modules/apps/components/app-comments.ts';
 import '#modules/apps/components/app-zaps.ts';
-import { stackHref } from '#modules/apps/utils/ui/browse.ts';
 import '#modules/admin/components/app-extras.ts';
 import '#modules/admin/components/app-edit.ts';
 import '#modules/admin/components/proof-claim.ts';
@@ -117,29 +116,6 @@ export function aboutSection(app: AppPage) {
 /** The zap row: the total and the zappers' faces, drawn in the browser once someone is known to have zapped. */
 export function zapsRow(app: AppPage) {
   return html`<app-zaps ident=${app.ident} coordinates=${app.social.coordinates.join(',')} lists=${app.social.lists.join(',')} recipients=${app.social.recipients.join(',')} anchor=${app.social.anchor} payee=${app.social.payee} ?catalog=${app.social.catalogPayee} name=${app.name} id="zaps" class="block scroll-mt-24"></app-zaps>`;
-}
-
-/** "Stacked in": one pill per curator whose public stack lists the app, newest first, wrapping. A pill opens the stack. */
-export function stackedIn(app: AppPage) {
-  if (app.stackedIn.length === 0) return '';
-  return html`
-    <section class="mt-6" aria-labelledby="stacked-in-heading">
-      <h2 id="stacked-in-heading" class="text-label text-text-3 uppercase">Stacked in</h2>
-      <ul class="mt-3 flex flex-wrap gap-2.5">
-        ${app.stackedIn.map((stack) => html`
-          <li class="min-w-0 max-w-full">
-            <a href=${stackHref(stack)} class="flex max-w-[280px] items-center gap-2.5 rounded-full bg-surface-2 py-2 pr-5 pl-2 transition-colors duration-140 hover:bg-surface-3">
-              ${avatar(stack.curator.name, stack.curator.picture, 28)}
-              <span class="min-w-0 leading-[1.25]">
-                <b class="block truncate text-caption font-semibold">${stack.curator.name}</b>
-                <small class="block truncate text-caption text-text-3">${stack.name}</small>
-              </span>
-            </a>
-          </li>
-        `)}
-      </ul>
-    </section>
-  `;
 }
 
 /** A value cut in the middle to fit a line, as Android cuts hashes and ids: its start and its end stay. */

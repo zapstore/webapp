@@ -10,7 +10,6 @@ import { releaseSource } from '#modules/apps/source.server.ts';
 import { findApp } from '#modules/apps/queries/find-app.server.ts';
 import { renderMarkdown } from '#modules/apps/markdown.ts';
 import { withAuthors } from '#modules/apps/queries/authors.server.ts';
-import { stacksOf } from '#modules/apps/queries/stacks.server.ts';
 import { mentionNames } from '#modules/catalog/mentions.server.ts';
 import { tagValue } from '#modules/apps/tags.ts';
 import { readProfile } from '#modules/catalog/profile.server.ts';
@@ -36,7 +35,6 @@ async function buildAppPage(ident: string): Promise<AppPage | null> {
   ]);
 
   const coordinates = social(ident, row.pubkey, owner?.pubkey ?? '');
-  const stacked = await stacksOf(coordinates.coordinates).catch(() => []);
   return {
     ...app,
     publisher: owner,
@@ -50,7 +48,6 @@ async function buildAppPage(ident: string): Promise<AppPage | null> {
     social: coordinates,
     sources: row.sources,
     related: others,
-    stackedIn: stacked,
   };
 }
 

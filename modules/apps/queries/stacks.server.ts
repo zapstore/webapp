@@ -5,7 +5,7 @@ import { npubEncode, shortNpub } from '#lib/utils/npub.ts';
 import { readProfiles, type ProfileFields } from '#modules/catalog/profile.server.ts';
 import { remoteProfiles } from '#modules/catalog/profile-relays.server.ts';
 import type { NostrEvent } from '#modules/catalog/event.server.ts';
-import { listedAppIds, listingsById, stackEvent, stackEvents, stackEventsMatching, stackEventsOf, iconSrc } from '#modules/catalog/read.server.ts';
+import { listedAppIds, listingsById, stackEvent, stackEvents, stackEventsMatching, iconSrc } from '#modules/catalog/read.server.ts';
 import { foldQuery } from '#modules/apps/search-facts.ts';
 import { tagValue, tagValues } from '#modules/apps/tags.ts';
 import { appOfCoordinate } from '#modules/apps/activity.ts';
@@ -18,8 +18,6 @@ const SHELF = 20;
 /** Stacks on one page of the Apps shelf: three rows of five, as Android's shelf has three rows. */
 const SHELF_PAGE = 15;
 const PAGE = 24;
-/** Stacks shown on an app's page. */
-const APP_STACKS = 6;
 /** A cap on the catalog stacks read for the Stacks page, far above what one key publishes. */
 const ALL_COMMUNITY = 500;
 /** Stacks read per page, since some name no app the catalog shows. */
@@ -223,11 +221,6 @@ async function cardsOf(events: NostrEvent[]): Promise<StackCard[]> {
 /** The stacks one key published that name a catalog app, newest first. */
 export async function stacksBy(pubkey: string): Promise<StackCard[]> {
   return cardsOf(await stackEvents({ author: pubkey, limit: 60 }));
-}
-
-/** Stacks that list an app, by any of its coordinates, newest first. */
-export async function stacksOf(coordinates: string[]): Promise<StackCard[]> {
-  return (await cardsOf(await stackEventsOf(coordinates, APP_STACKS * 3))).slice(0, APP_STACKS);
 }
 
 export interface StackPage {

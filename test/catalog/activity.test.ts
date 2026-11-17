@@ -9,7 +9,7 @@ import { npubEncode } from '../../lib/utils/npub.ts';
 import { appOfCoordinate, invoiceSats, notePreview } from '../../modules/apps/activity.ts';
 import { activitySeed } from '../../modules/apps/queries/activity.server.ts';
 import { feedEntries, feedItems, type ShownApp } from '../../modules/apps/utils/activity-feed.ts';
-import { allStacks, allCommunityStacks, communityStacks, stackPage, stacksOf } from '../../modules/apps/queries/stacks.server.ts';
+import { allStacks, allCommunityStacks, communityStacks, stackPage } from '../../modules/apps/queries/stacks.server.ts';
 import type { NostrEvent } from '../../modules/catalog/event.server.ts';
 import { relayDir } from './relay-db.ts';
 
@@ -195,10 +195,6 @@ test('stacks keep only the apps the catalog shows, and a stack with none is drop
     assert.deepEqual((await allCommunityStacks()).map((stack) => stack.name), ['Tools']);
     assert.equal(all.first, true);
     assert.equal(all.next, '');
-
-    const holders = await stacksOf([`32267:${DEV}:com.example.one`]);
-    assert.deepEqual(holders.map((stack) => stack.name), ['Mine', 'Tools']);
-    assert.deepEqual(await stacksOf([`32267:${DEV}:com.example.nobody`]), []);
 
     const page = await stackPage(CATALOG, 'tools');
     assert.deepEqual(page?.apps.map((a) => a.ident), ['com.example.one', 'com.example.two']);
