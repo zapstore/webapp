@@ -62,11 +62,24 @@ test('an APK with no release-page copy always goes to the CDN, without asking', 
   assert.equal(calls.length, 0);
 });
 
-test('the pinned fallback is this version\u2019s release asset', () => {
-  assert.equal(
-    ZAPSTORE_APK.fallbackUrl,
-    `https://github.com/zapstore/zapstore/releases/download/${ZAPSTORE_APK.version}/zapstore-${ZAPSTORE_APK.version}.apk`,
-  );
+test('an APK with a url goes there, without asking the CDN', async () => {
+  resetApkRedirectCache();
+  const { fetchImpl, calls } = cdnAnswers(404);
+  const bundle = { ...ZAPSTORE_APK, url: 'https://zapstore.dev/downloads/zapstore-9.9.9-bundle.apk', fallbackUrl: undefined };
+  const res = await apkRedirect(bundle, fetchImpl);
+  assert.equal(res.headers.get('location'), bundle.url);
+  assert.equal(apkUrl(bundle), bundle.url);
+  assert.equal(calls.length, 0);
+});
+
+test('the pinned Zapstore APK is this version\u2019s file, the bundle APK on the server or the update APK on GitHub', () => {
+  const { version, url, fallbackUrl } = ZAPSTORE_APK;
+  if (url) {
+    assert.equal(url, `https://zapstore.dev/downloads/zapstore-${version}-bundle.apk`);
+    assert.equal(fallbackUrl, undefined);
+  } else {
+    assert.equal(fallbackUrl, `https://github.com/zapstore/zapstore/releases/download/${version}/zapstore-${version}.apk`);
+  }
 });
 
 test('both routes answer GET and HEAD', () => {
