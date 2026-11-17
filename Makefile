@@ -43,16 +43,13 @@ BUN_CACHE := $(HOME)/.cache/zapstore
 BUN_ZIP := $(BUN_CACHE)/$(BUN_TARGET)-$(BUN_VERSION).zip
 BUN_URL := https://github.com/oven-sh/bun/releases/download/bun-v$(BUN_VERSION)/$(BUN_TARGET).zip
 
-.PHONY: all bin darwin-arm64 linux-arm64 linux-amd64 clean
+.DEFAULT_GOAL := help
+.PHONY: help build darwin-arm64 linux-arm64 linux-amd64 clean
 
-all: bin
-	ln -sfn $(BIN)/webapp $(NAME)
-	@if [ -d "$(LOCALBIN)" ]; then \
-		ln -sfn "$(CURDIR)/$(BIN)/webapp" "$(LOCALBIN)/$(NAME)" || exit 1; \
-		echo "linked $(LOCALBIN)/$(NAME)"; \
-	fi
+help: ## List targets
+	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.-]+:.*## / { printf "  %-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-bin:
+build: ## Build .dist/<name>-<os>-<arch>; link it when built for this machine
 	@test -n "$(BUN_TARGET)" || { echo "unsupported target $(GOOS)-$(GOARCH)" >&2; exit 1; }
 	@command -v bun >/dev/null || { echo "bun is not installed" >&2; exit 1; }
 	@test -f node_modules/.bin/tailwindcss || { echo "run bun install first" >&2; exit 1; }
@@ -79,17 +76,24 @@ bin:
 	PKG="$(BIN)/package.json" bun -e 'const fs=require("node:fs"); const p=process.env.PKG; const j=JSON.parse(fs.readFileSync(p,"utf8")); if (j.webjs && j.webjs.start) delete j.webjs.start.before; if (j.webjs && j.webjs.start && Object.keys(j.webjs.start).length===0) delete j.webjs.start; fs.writeFileSync(p, JSON.stringify(j, null, 2)+"\n");'; \
 	printf '%s\n' '#!/bin/sh' 'set -eu' 'cd "$$(dirname "$$0")"' 'exec ./bun --preload ./loopback.ts --bun ./node_modules/.bin/webjs start' > "$(BIN)/webapp"; \
 	chmod 0755 "$(BIN)/webapp"
+ifeq ($(GOOS)-$(GOARCH),$(HOST_OS)-$(HOST_ARCH))
+	ln -sfn $(BIN)/webapp $(NAME)
+	@if [ -d "$(LOCALBIN)" ]; then \
+		ln -sfn "$(CURDIR)/$(BIN)/webapp" "$(LOCALBIN)/$(NAME)" || exit 1; \
+		echo "linked $(LOCALBIN)/$(NAME)"; \
+	fi
+endif
 
-darwin-arm64:
-	$(MAKE) bin GOOS=darwin GOARCH=arm64
+darwin-arm64: ## macOS arm64 → .dist/ only
+	$(MAKE) build GOOS=darwin GOARCH=arm64
 
-linux-arm64:
-	$(MAKE) bin GOOS=linux GOARCH=arm64
+linux-arm64: ## Linux arm64 → .dist/ only
+	$(MAKE) build GOOS=linux GOARCH=arm64
 
-linux-amd64:
-	$(MAKE) bin GOOS=linux GOARCH=amd64
+linux-amd64: ## Linux amd64 → .dist/ only
+	$(MAKE) build GOOS=linux GOARCH=amd64
 
-clean:
+clean: ## Remove .dist/ and symlinks
 	rm -rf .dist
 	rm -f $(NAME)
 	@l="$(LOCALBIN)/$(NAME)"; \
