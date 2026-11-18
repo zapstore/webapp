@@ -2,28 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { analyticsEnabled } from '../../modules/analytics/host.ts';
-import { analyticsScript, proxyCollect, resetAnalyticsCache, sameOriginScript } from '../../modules/analytics/proxy.server.ts';
-
-const SOURCE = [
-  '/* Simple Analytics - docs.simpleanalytics.com/script */',
-  's=l.location,k="https://"+e;',
-  '}(window,{},"zapstore.dev/sa");',
-].join('\n');
-
-test('sameOriginScript collects on the page origin', () => {
-  const next = sameOriginScript(SOURCE);
-  assert.ok(next);
-  assert.match(next, /k=s\.origin\+e/);
-  assert.match(next, /"\/sa"/);
-  assert.match(next, /docs\.simpleanalytics\.com/);
-  assert.doesNotMatch(next, /zapstore\.dev\/sa/);
-  assert.doesNotMatch(next, /k="https:\/\/"\+e/);
-});
-
-test('sameOriginScript refuses a script that would still call Simple Analytics', () => {
-  assert.equal(sameOriginScript('/* Simple Analytics */ k="https://scripts.simpleanalyticscdn.com/latest.js"'), null);
-  assert.equal(sameOriginScript(`${SOURCE}\nhttps://queue.simpleanalyticscdn.com/simple.gif`), null);
-});
+import { analyticsScript, proxyCollect, resetAnalyticsCache } from '../../modules/analytics/proxy.server.ts';
 
 test('analytics runs only on zapstore.dev', () => {
   assert.equal(analyticsEnabled('https://zapstore.dev/apps/maps'), true);
@@ -31,21 +10,25 @@ test('analytics runs only on zapstore.dev', () => {
   assert.equal(analyticsEnabled('https://preview.example/'), false);
 });
 
-test('proxyCollect drops a page view that is not zapstore.dev', async () => {
-  let called = false;
-  const res = await proxyCollect(new Request('https://zapstore.dev/sa/simple.gif?hostname=localhost%3A8080'), async () => {
-    called = true;
-    return new Response(null, { status: 500 });
+test('proxyCollect only answers /sa/count', async () => {
+  const res = await proxyCollect(new Request('https://zapstore.dev/sa/other'), async () => {
+    throw new Error('should not fetch');
   });
-  assert.equal(called, false);
   assert.equal(res.status, 404);
-  assert.equal(res.headers.get('content-type'), null);
 });
 
-test('proxyCollect forwards a zapstore.dev page view without the visitor IP', async () => {
-  const seen: { url: string; headers: Headers }[] = [];
+test('proxyCollect rejects a method GoatCounter never sends', async () => {
+  const res = await proxyCollect(new Request('https://zapstore.dev/sa/count', { method: 'PUT' }), async () => {
+    throw new Error('should not fetch');
+  });
+  assert.equal(res.status, 405);
+});
+
+test('proxyCollect forwards the beacon query string, user-agent only, no cookie or referer', async () => {
+  const seen: { url: string; method: string; headers: Headers }[] = [];
   const res = await proxyCollect(
-    new Request('https://zapstore.dev/sa/simple.gif?hostname=zapstore.dev&path=%2Fapps%2Fmaps', {
+    new Request('https://zapstore.dev/sa/count?p=%2Fapps%2Fmaps&t=Maps&r=&s=390&b=0&q=&rnd=ab12c', {
+      method: 'POST',
       headers: {
         'user-agent': 'TestBrowser',
         cookie: 'session=secret',
@@ -54,56 +37,64 @@ test('proxyCollect forwards a zapstore.dev page view without the visitor IP', as
       },
     }),
     async (input, init) => {
-      seen.push({ url: String(input), headers: new Headers(init?.headers) });
-      return new Response('gif', { status: 202, headers: { 'content-type': 'image/gif', 'set-cookie': 'a=b' } });
+      seen.push({ url: String(input), method: String(init?.method), headers: new Headers(init?.headers) });
+      return new Response(null, { status: 202 });
     },
   );
   assert.equal(seen.length, 1);
   const upstream = seen[0];
-  assert.equal(upstream?.url, 'https://queue.simpleanalyticscdn.com/simple.gif?hostname=zapstore.dev&path=%2Fapps%2Fmaps');
+  assert.equal(upstream?.method, 'POST');
+  assert.equal(upstream?.url, 'http://127.0.0.1:8083/stats/count?p=%2Fapps%2Fmaps&t=Maps&r=&s=390&b=0&rnd=ab12c');
   assert.equal(upstream?.headers.get('user-agent'), 'TestBrowser');
   assert.equal(upstream?.headers.get('cookie'), null);
   assert.equal(upstream?.headers.get('referer'), null);
   assert.equal(upstream?.headers.get('x-forwarded-for'), null);
   assert.equal(res.status, 202);
-  assert.equal(res.headers.get('set-cookie'), null);
   assert.equal(res.headers.get('cache-control'), 'no-store');
-  assert.equal(await res.text(), 'gif');
 });
 
-test('proxyCollect forwards an append body and ignores other paths', async () => {
-  let body = '';
+test('proxyCollect strips a search term from both p and q before it reaches GoatCounter', async () => {
+  const seen: string[] = [];
   const res = await proxyCollect(
-    new Request('https://zapstore.dev/sa/append', {
-      method: 'POST',
-      body: JSON.stringify({ hostname: 'Zapstore.dev', type: 'append' }),
-    }),
-    async (_input, init) => {
-      body = String(init?.body ?? '');
+    new Request('https://zapstore.dev/sa/count?p=%2Fapps%3Fq%3Dmaps&t=Apps&r=&s=390&b=0&q=%3Fq%3Dmaps&rnd=zz9'),
+    async (input) => {
+      seen.push(String(input));
       return new Response(null, { status: 202 });
     },
   );
+  assert.equal(seen[0], 'http://127.0.0.1:8083/stats/count?p=%2Fapps&t=Apps&r=&s=390&b=0&rnd=zz9');
   assert.equal(res.status, 202);
-  assert.equal(body, '{"hostname":"Zapstore.dev","type":"append"}');
-
-  const missing = await proxyCollect(new Request('https://zapstore.dev/sa/other'), async () => {
-    throw new Error('should not fetch');
-  });
-  assert.equal(missing.status, 404);
 });
 
-test('analyticsScript serves the rewritten script from cache', async () => {
+test('proxyCollect also forwards the GET image fallback', async () => {
+  const seen: string[] = [];
+  const res = await proxyCollect(
+    new Request('https://zapstore.dev/sa/count?p=%2F'),
+    async (input) => {
+      seen.push(String(input));
+      return new Response('gif', { status: 200, headers: { 'content-type': 'image/gif' } });
+    },
+  );
+  assert.equal(seen[0], 'http://127.0.0.1:8083/stats/count?p=%2F');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/gif');
+});
+
+test('analyticsScript serves count.js from cache', async () => {
   resetAnalyticsCache();
   let calls = 0;
-  const fetchImpl: typeof fetch = async () => {
+  const fetchImpl: typeof fetch = async (input) => {
     calls += 1;
-    return new Response(SOURCE, { status: 200 });
+    assert.equal(input, 'http://127.0.0.1:8083/stats/count.js');
+    return new Response('window.goatcounter = {};', { status: 200 });
   };
   const ok = await analyticsScript(fetchImpl);
   assert.equal(ok.status, 200);
-  assert.match(await ok.text(), /k=s\.origin\+e/);
+  assert.equal(ok.headers.get('content-type'), 'text/javascript; charset=utf-8');
+  assert.match(await ok.text(), /goatcounter/);
+
   const again = await analyticsScript(fetchImpl);
-  assert.match(await again.text(), /k=s\.origin\+e/);
+  assert.equal(again.status, 200);
   assert.equal(calls, 1);
 
   resetAnalyticsCache();

@@ -34,7 +34,7 @@ In **Settings**, **Network** is **Direct** (the default) or **Tor**. With Tor, e
 
 Search on this website runs on our servers, because a web page cannot hold the whole catalog. Searches are not logged, and each IP address may only make so many per minute. Search in the Android app runs on your phone.
 
-The website counts page views with Simple Analytics, through our own server, so your IP address is not sent to them. A page view records the path, the referrer, the browser, the language, the time zone and the screen size.
+The website counts page views with GoatCounter, which we run ourselves — no page view ever reaches a third party, and our server does not forward your IP address to it. A page view records the path, the referrer, the browser and the screen size.
 
 ## What an app page says about the app
 

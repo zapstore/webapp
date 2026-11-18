@@ -1,35 +1,20 @@
-import { ANALYTICS_HOST } from '#modules/analytics/host.ts';
+// Self-hosted GoatCounter counts page views. The browser never talks to GoatCounter
+// directly: both the script (`/sa/script`) and the beacon it sends (`/sa/count`) go
+// through this same-origin proxy. That keeps collection off an ad blocker's
+// third-party-analytics lists, and it means GoatCounter never learns the visitor's
+// IP: this proxy calls it over loopback and forwards no address, cookie, or Referer
+// header. GoatCounter's own script already carries the path, title, and referrer it
+// needs inside the request it sends here (see `count.js`'s `get_data`/`url`).
 
-// Simple Analytics' proxy script collects at https://<hostname><path>.
-// Rewrite that base onto the page origin so the browser calls /sa/ here.
-//
-// Their script identifies the site by the page hostname. There is no site id.
-
-const SITE = ANALYTICS_HOST;
-const PREFIX = '/sa';
-const UPSTREAM_SCRIPT = `https://simpleanalyticsexternal.com/proxy.js?hostname=${SITE}&path=${PREFIX}`;
-const QUEUE = 'https://queue.simpleanalyticscdn.com/';
+// GoatCounter runs under -base-path /stats (see infra/config/goatcounter), so its
+// own routes are /stats/count.js and /stats/count, not bare /count.js and /count.
+const UPSTREAM = (process.env.GOATCOUNTER_URL?.trim() || 'http://127.0.0.1:8083/stats').replace(/\/+$/, '');
 const SCRIPT_TTL_MS = 60 * 60 * 1000;
-
-const HTTPS_ASSIGN = 'k="https://"+e';
-const ORIGIN_ASSIGN = 'k=s.origin+e';
-const BAKED = `"${SITE}${PREFIX}"`;
-const RELATIVE = `"${PREFIX}"`;
 
 let scriptCache: { body: string; until: number } | undefined;
 
 export function resetAnalyticsCache(): void {
   scriptCache = undefined;
-}
-
-/** Rewrite the proxy script so collection stays on this origin. Null when the rewrite would still call Simple Analytics. */
-export function sameOriginScript(source: string): string | null {
-  if (!source.includes('Simple Analytics') || !source.includes(HTTPS_ASSIGN) || !source.includes(BAKED)) return null;
-  const next = source.replaceAll(HTTPS_ASSIGN, ORIGIN_ASSIGN).replaceAll(BAKED, RELATIVE);
-  if (!next.includes(ORIGIN_ASSIGN) || !next.includes(RELATIVE)) return null;
-  if (next.includes(HTTPS_ASSIGN) || next.includes(`${SITE}${PREFIX}`)) return null;
-  if (/simpleanalyticscdn|simpleanalyticsexternal|queue\.simpleanalytics/.test(next)) return null;
-  return next;
 }
 
 export async function analyticsScript(fetchImpl: typeof fetch = fetch): Promise<Response> {
@@ -46,9 +31,9 @@ export async function analyticsScript(fetchImpl: typeof fetch = fetch): Promise<
 
 async function loadScript(fetchImpl: typeof fetch): Promise<string | null> {
   try {
-    const res = await fetchImpl(UPSTREAM_SCRIPT, { signal: AbortSignal.timeout(4000) });
+    const res = await fetchImpl(`${UPSTREAM}/count.js`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
-    return sameOriginScript(await res.text());
+    return await res.text();
   } catch {
     return null;
   }
@@ -63,29 +48,41 @@ function scriptResponse(body: string): Response {
   });
 }
 
+/**
+ * Drops a page's query string before it reaches GoatCounter. `count.js` always sends
+ * `location.search` as `q`, and folds it into `p` (the path) too, with no setting to
+ * turn either off. Search terms live in the query string (`/apps?q=maps`), and the
+ * privacy page promises a search is never part of this record, so the proxy — not the
+ * script — is what keeps that true.
+ */
+function stripQuery(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('q');
+  const p = params.get('p');
+  const mark = p?.indexOf('?') ?? -1;
+  if (p && mark >= 0) params.set('p', p.slice(0, mark));
+  return params.toString();
+}
+
+/**
+ * Forwards one page view to the local GoatCounter instance. `count.js` sends it as a
+ * `sendBeacon` POST with an empty body (falling back to a GET `<img>` tag when a CSP
+ * blocks beacons), with every field — path, title, referrer, screen width — already
+ * in the query string, so the proxy only needs to pass that string through, minus the query.
+ */
 export async function proxyCollect(req: Request, fetchImpl: typeof fetch = fetch): Promise<Response> {
   const url = new URL(req.url);
-  const name = url.pathname.startsWith(`${PREFIX}/`) ? url.pathname.slice(PREFIX.length + 1) : '';
-  const method = req.method;
-  if (name === 'simple.gif' && method !== 'GET') return new Response(null, { status: 405 });
-  if (name === 'append' && method !== 'POST') return new Response(null, { status: 405 });
-  if (name !== 'simple.gif' && name !== 'append') return new Response(null, { status: 404 });
-
-  const body = method === 'POST' ? await req.text() : undefined;
-  if (body && body.length > 4096) return new Response(null, { status: 404 });
-  if (eventHost(url, body) !== SITE) return new Response(null, { status: 404 });
+  if (url.pathname !== '/sa/count') return new Response(null, { status: 404 });
+  if (req.method !== 'GET' && req.method !== 'POST') return new Response(null, { status: 405 });
 
   const headers = new Headers();
   const ua = req.headers.get('user-agent');
   if (ua) headers.set('user-agent', ua);
-  const type = body ? req.headers.get('content-type') : null;
-  if (type) headers.set('content-type', type);
 
   try {
-    const res = await fetchImpl(new URL(`${name}${url.search}`, QUEUE), {
-      method,
+    const res = await fetchImpl(`${UPSTREAM}/count?${stripQuery(url.search)}`, {
+      method: req.method,
       headers,
-      body,
       redirect: 'manual',
       signal: AbortSignal.timeout(4000),
     });
@@ -101,16 +98,3 @@ export async function proxyCollect(req: Request, fetchImpl: typeof fetch = fetch
     return new Response(null, { status: 502 });
   }
 }
-
-function eventHost(url: URL, body: string | undefined): string {
-  const fromQuery = url.searchParams.get('hostname')?.trim().toLowerCase() ?? '';
-  if (fromQuery) return fromQuery;
-  if (!body) return '';
-  try {
-    const parsed = JSON.parse(body) as { hostname?: unknown };
-    return typeof parsed.hostname === 'string' ? parsed.hostname.trim().toLowerCase() : '';
-  } catch {
-    return '';
-  }
-}
-

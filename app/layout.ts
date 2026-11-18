@@ -137,7 +137,7 @@ export default async function RootLayout({ children, url }: LayoutProps) {
     </div>
     ${getZapstorePopover()}
     ${getZspPopover()}
-    ${analyticsEnabled(url) ? html`<script async src="/sa/script"></script>` : ''}
+    ${analyticsEnabled(url) ? html`<script async src="/sa/script" data-goatcounter="/sa/count"></script>` : ''}
     </body>
     </html>
   `;
