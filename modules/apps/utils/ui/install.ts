@@ -35,13 +35,12 @@ function bullets(items: (unknown | [unknown, string])[]) {
   `;
 }
 
-function step(n: number, title: unknown, mobileAction: unknown, code: unknown, body: unknown) {
+function step(title: unknown, mobileAction: unknown, code: unknown, body: unknown) {
   return html`
     <div class=${STEP_CARD}>
       <div class="flex items-center gap-2.5 border-b border-line px-4 py-3">
-        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-4 text-body-sm font-semibold tabular-nums" aria-hidden="true">${n}</span>
-        <h3 class=${STEP_TITLE}>${title}</h3>
-        <span class="ml-auto md:hidden">${mobileAction}</span>
+        <h3 class="min-w-0 ${STEP_TITLE}">${title}</h3>
+        <span class="ml-auto shrink-0 md:hidden">${mobileAction}</span>
       </div>
       <div class="flex items-stretch">
         <div class="grid place-items-center p-4 max-md:hidden">${code}</div>
@@ -54,7 +53,7 @@ function step(n: number, title: unknown, mobileAction: unknown, code: unknown, b
 
 const strong = (text: string) => html`<b class="font-semibold text-text">${text}</b>`;
 
-/** The overlay: get Zapstore, then open this app's page in it. Native popover, no script. */
+/** The overlay: open this app in Zapstore. Getting Zapstore is the step to skip when it is already installed. Native popover, no script. */
 export function installModal(app: AppPage) {
   const pageUrl = `${SITE_URL}/apps/${encodeURIComponent(app.ident)}`;
   return html`
@@ -65,22 +64,20 @@ export function installModal(app: AppPage) {
         <h2 id="install-heading" class="mt-4 mb-5 text-center text-figure">Install ${app.name}</h2>
 
         <div class="grid gap-4">
-          ${step(1, 'Download Zapstore',
+          ${step(`Open ${app.name} in Zapstore`,
+            html`<a href=${pageUrl} class=${buttonClass('primary', 'sm')}>Open</a>`,
+            qr(pageUrl, `QR code to open ${app.name} in Zapstore`),
+            bullets([
+              [html`Scan the code with your phone’s camera, or search for ${strong(app.name)}`, 'max-md:hidden'],
+              [html`Or search for ${strong(app.name)} in Zapstore`, 'md:hidden'],
+              html`Tap ${strong('Install')}, then confirm in Android’s install dialog`,
+            ]))}
+          ${step('Download Zapstore, if you haven’t yet',
             html`<a href=${APK_URL} data-no-router class=${buttonClass('primary', 'sm')}>Download</a>`,
             html`<img src="/public/download-qr.svg" alt=${`QR code for ${APK_SHARE_URL}`} width="144" height="144" class="size-36 rounded-md bg-white p-1 [image-rendering:pixelated]">`,
             bullets([
               [html`Scan the code with your phone’s camera`, 'max-md:hidden'],
-              html`Tap ${strong('Download anyway')} if the browser warns about the file`,
-              html`Allow your browser to ${strong('install unknown apps')} if Android asks`,
-              html`Open Zapstore and finish the onboarding`,
-            ]))}
-          ${step(2, `Open ${app.name} in Zapstore`,
-            html`<a href=${pageUrl} class=${buttonClass('primary', 'sm')}>Open</a>`,
-            qr(pageUrl, `QR code to open ${app.name} in Zapstore`),
-            bullets([
-              [html`Scan the code to open ${strong(app.name)} in Zapstore, or search for it there`, 'max-md:hidden'],
-              html`Tap ${strong('Install')}, and ${strong('Download')} if Zapstore asks you to confirm the developer`,
-              html`Confirm in Android’s install dialog. Allow Zapstore to ${strong('install unknown apps')} if Android asks`,
+              html`Open the file. If Android asks, allow your browser to ${strong('install unknown apps')}, then finish setup`,
             ]))}
         </div>
       </div>
