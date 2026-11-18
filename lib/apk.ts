@@ -29,12 +29,12 @@ export interface ApkRelease {
 }
 
 export const ZAPSTORE_APK: ApkRelease = {
-  version: '2.0.4',
-  sha256: 'b13e01319fecf0b3ba1fd60132758bd0fa08a235836c52d44fddb412cf1b7137',
-  size: 71_153_069,
+  version: '2.0.5',
+  sha256: '2a562f022dd5702c3b961be4d10b08669ef586a734e2bdf532d314174aab45db',
+  size: 55_997_564,
   minAndroid: '10',
   certificate: '99e33b0c2d07e75fcd9df7e40e886646ff667e3aa6648e1a1160b036cf2b9320',
-  fallbackUrl: 'https://github.com/zapstore/zapstore/releases/download/2.0.4/zapstore-2.0.4.apk',
+  url: 'https://zapstore.dev/downloads/zapstore-2.0.5-bundle.apk',
 };
 
 /** The small client for old or low-powered phones. */
