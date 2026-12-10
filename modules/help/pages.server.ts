@@ -100,9 +100,13 @@ ${PAGES.filter((p) => p.group === 'using').map(line).join('\n')}
 
 ${PAGES.filter((p) => p.group === 'advanced').map(line).join('\n')}
 
-## For app data, use the relay
+## Apps
 
-These pages answer questions about Zapstore itself. They are not a catalog API. The website's \`/apps\` and search pages are for people, and web search is a human interface only. To find, search or read apps, use the catalog directly:
+Every app page is server-rendered HTML and also exists as Markdown: \`${origin}/apps/<id>.md\`, or the page's own address with \`Accept: text/markdown\`. It carries the version, size, SHA-256, APK URL, license, repository, publisher, permissions and release notes. \`${origin}/sitemap.xml\` lists every app. The Markdown twin of an app page links related apps.
+
+## For bulk app data, use the relay
+
+For searching the whole catalog or reading many apps, use the catalog directly rather than crawling pages:
 
 - Relay: \`wss://relay.zapstore.dev\`. Apps, releases and files are Nostr events (kinds \`32267\`, \`30063\`, \`3063\`; see [Open protocols](${origin}/help/protocols.md)). Search is NIP-50.
 - Bundle: \`GET https://relay.zapstore.dev/v1/bundle\`, the catalog as one download.
@@ -125,8 +129,9 @@ export function llmsFull(origin = SITE_URL): string {
   return `# Zapstore documentation\n\nSource: ${origin}/help\n\n${PAGES.map((page) => `---\n\nURL: ${origin}${pageHref(page.slug)}\n\n${twin(page, origin)}`).join('\n')}`;
 }
 
-export function sitemapXml(origin = SITE_URL): string {
-  const paths = ['/', '/apps', '/stacks', '/developers', ...PAGES.map((p) => pageHref(p.slug)), '/blog', '/about', '/enterprise', '/terms'];
+/** The site's pages, then `more` (the apps), one `<url>` each. */
+export function sitemapXml(origin = SITE_URL, more: string[] = []): string {
+  const paths = ['/', '/apps', '/stacks', '/developers', ...PAGES.map((p) => pageHref(p.slug)), '/blog', '/about', '/enterprise', '/terms', ...more];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${origin}${p === '/' ? '' : p}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
