@@ -1,7 +1,9 @@
 import { html, notFound, redirect } from '@webjsdev/core';
 import type { PageProps } from '@webjsdev/core';
+import { SITE_URL } from '#lib/links.ts';
 import { addressOf } from '#lib/utils/naddr.ts';
 import { CONTAINER } from '#lib/utils/ui.ts';
+import { appJsonLd, appUrl } from '#modules/apps/agent.ts';
 import { appPage } from '../../../modules/apps/queries/app-page.server.ts';
 import { CATALOG_CACHE_CONTROL } from '#modules/catalog/cache.ts';
 import {
@@ -11,9 +13,18 @@ import '#modules/admin/components/app-extras.ts';
 
 export async function generateMetadata({ params }: PageProps<'/apps/[id]'>) {
   const app = await appPage(identOf(params.id));
+  const title = app ? `${app.name} for Android — Zapstore` : 'App — Zapstore';
+  const description = app?.summary || 'An app on Zapstore.';
+  if (!app) return { title, description, cacheControl: CATALOG_CACHE_CONTROL };
+  const url = appUrl(SITE_URL, app.ident);
+  const image = app.images[0] || (app.icon.startsWith('http') ? app.icon : '');
   return {
-    title: app ? `${app.name} for Android — Zapstore` : 'App — Zapstore',
-    description: app?.summary || 'An app on Zapstore.',
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: 'website', siteName: 'Zapstore', images: image ? [image] : undefined },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, images: image ? [image] : undefined },
+    jsonLd: appJsonLd(app, SITE_URL),
     cacheControl: CATALOG_CACHE_CONTROL,
   };
 }

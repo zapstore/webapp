@@ -101,7 +101,7 @@ test('llms.txt links every page as Markdown, and llms-full.txt holds them all', 
   for (const page of PAGES) assert.ok(index.includes(`${ORIGIN}/help/${page.slug}.md`), page.slug);
   assert.match(index, /keystore/);
   assert.match(index, /wss:\/\/relay\.zapstore\.dev/);
-  assert.match(index, /web search is a human interface only/);
+  assert.match(index, /\/apps\/<id>\.md/);
   const full = llmsFull(ORIGIN);
   for (const page of PAGES) assert.ok(full.includes(`URL: ${ORIGIN}${pageHref(page.slug)}\n`), page.slug);
 });
